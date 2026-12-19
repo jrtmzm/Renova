@@ -1,10 +1,74 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Mail, Send } from "lucide-react";
+import type { PublicOrganization } from "@/lib/types";
 
-export function ApplicationForm() {
-  const [submitted, setSubmitted] = useState(false);
+const ACTION_LINES = [
+  "Conservación y educación ambiental",
+  "Economía circular y reciclaje inclusivo",
+  "Turismo sostenible y patrimonio",
+  "Desarrollo territorial y artesanías",
+];
+
+export function ApplicationForm({
+  organizations,
+}: {
+  organizations: PublicOrganization[];
+}) {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [actionLine, setActionLine] = useState(ACTION_LINES[0]);
+  const [estimatedGoalCop, setEstimatedGoalCop] = useState("");
+  const [initiativeSummary, setInitiativeSummary] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [createdCode, setCreatedCode] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    setCreatedCode(null);
+
+    try {
+      const res = await fetch("/api/organizations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          contactEmail,
+          actionLine,
+          estimatedGoalCop,
+          initiativeSummary,
+        }),
+      });
+      const json = (await res.json()) as {
+        error?: string;
+        organization?: PublicOrganization;
+      };
+      if (!res.ok || !json.organization) {
+        throw new Error(json.error || "No se pudo guardar la postulación.");
+      }
+
+      setCreatedCode(json.organization.renovaSeal.code);
+      setName("");
+      setContactEmail("");
+      setEstimatedGoalCop("");
+      setInitiativeSummary("");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Ocurrió un error al enviar la postulación.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <section
@@ -24,10 +88,7 @@ export function ApplicationForm() {
         </div>
 
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSubmitted(true);
-          }}
+          onSubmit={handleSubmit}
           className="rounded-lg bg-light-surface border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
@@ -38,6 +99,8 @@ export function ApplicationForm() {
               <input
                 type="text"
                 required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 placeholder="Ej. Colectivo Eco-Tambor"
                 aria-describedby="org-hint"
                 className="rounded bg-light-surface-container-low border border-light-outline text-light-on-surface placeholder:text-light-on-surface-variant/60 px-gutter-md py-gutter-sm text-body-md focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary-container"
@@ -62,6 +125,8 @@ export function ApplicationForm() {
                 <input
                   type="email"
                   required
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
                   placeholder="liderazgo@colectivo.org"
                   inputMode="email"
                   aria-describedby="email-hint"
@@ -82,11 +147,16 @@ export function ApplicationForm() {
               <span className="font-label text-label-lg text-light-on-surface">
                 Línea de acción ambiental
               </span>
-              <select className="rounded bg-light-surface-container-low border border-light-outline text-light-on-surface px-gutter-md py-gutter-sm text-body-md focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary-container">
-                <option>Conservación y educación ambiental</option>
-                <option>Economía circular y reciclaje inclusivo</option>
-                <option>Turismo sostenible y patrimonio</option>
-                <option>Desarrollo territorial y artesanías</option>
+              <select
+                value={actionLine}
+                onChange={(e) => setActionLine(e.target.value)}
+                className="rounded bg-light-surface-container-low border border-light-outline text-light-on-surface px-gutter-md py-gutter-sm text-body-md focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary-container"
+              >
+                {ACTION_LINES.map((line) => (
+                  <option key={line} value={line}>
+                    {line}
+                  </option>
+                ))}
               </select>
             </label>
 
@@ -97,6 +167,8 @@ export function ApplicationForm() {
               <input
                 type="text"
                 required
+                value={estimatedGoalCop}
+                onChange={(e) => setEstimatedGoalCop(e.target.value)}
                 placeholder="Ej. $1.000.000"
                 className="rounded bg-light-surface-container-low border border-light-outline text-light-on-surface placeholder:text-light-on-surface-variant/60 px-gutter-md py-gutter-sm text-body-md tabular-nums focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary-container"
               />
@@ -110,6 +182,8 @@ export function ApplicationForm() {
             <textarea
               rows={3}
               required
+              value={initiativeSummary}
+              onChange={(e) => setInitiativeSummary(e.target.value)}
               placeholder="Describe qué necesita tu comunidad y cómo dividirías la entrega en 2 o 3 hitos verificables..."
               className="rounded bg-light-surface-container-low border border-light-outline text-light-on-surface placeholder:text-light-on-surface-variant/60 px-gutter-md py-gutter-sm text-body-md focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary-container"
             />
@@ -121,23 +195,71 @@ export function ApplicationForm() {
             </span>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-xl py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary cursor-pointer"
+              disabled={submitting}
+              className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-xl py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-60 cursor-pointer"
             >
               <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Enviar postulación</span>
+              <span>
+                {submitting ? "Enviando..." : "Enviar postulación"}
+              </span>
             </button>
           </div>
 
-          {submitted && (
+          {error && (
+            <p
+              role="alert"
+              className="rounded-md bg-light-error-container text-light-on-error-container p-gutter-md font-label text-label-lg text-center"
+            >
+              {error}
+            </p>
+          )}
+
+          {createdCode && (
             <p
               role="status"
               className="rounded-md bg-light-surface-container-high text-light-primary p-gutter-md font-label text-label-lg text-center"
             >
-              Postulación recibida. El equipo de Reciclando Sonrisas te
-              contactará para iniciar tu ruta hacia el Sello Renova.
+              Postulación recibida ({createdCode}). Tus datos de contacto
+              quedan resguardados off-chain; siguiente paso: completar los
+              módulos RENOVA.
             </p>
           )}
         </form>
+
+        {/* Compact public directory count (no emails / no PII) */}
+        <div className="mt-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <span className="font-label text-label-lg text-light-primary">
+              Organizaciones en ruta RENOVA ({organizations.length})
+            </span>
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              Solo códigos públicos y avance de módulos (cero PII)
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+            {organizations.map((org) => {
+              const completed = org.modules.filter((m) => m.completed).length;
+              return (
+                <div
+                  key={org.id}
+                  className="rounded-md bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="font-label text-label-lg text-light-on-surface truncate">
+                      {org.name}
+                    </p>
+                    <p className="font-mono text-label-sm text-light-on-surface-variant">
+                      {org.renovaSeal.code} · {org.actionLine}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-light-surface-container-high text-light-primary px-gutter-sm py-gutter-xs font-mono text-label-sm tabular-nums">
+                    {completed}/3
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );
