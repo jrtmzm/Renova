@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ReciclandoLogo } from "./ReciclandoLogo";
 
 export function Header() {
@@ -44,6 +45,12 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-gutter-sm">
+          <Link
+            href="/fundacion"
+            className="inline-flex items-center justify-center rounded-full border border-light-outline text-light-primary px-gutter-md py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+          >
+            <span>Portal fundación</span>
+          </Link>
           <a
             href="#postular"
             className="inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"

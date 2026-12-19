@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  ArrowLeft,
+  Award,
+  ClipboardCheck,
+  FileCheck2,
+  LayoutDashboard,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react";
+import { ReciclandoLogo } from "@/components/ReciclandoLogo";
+import { Footer } from "@/components/Footer";
+
+const NAV_ITEMS = [
+  {
+    href: "/fundacion",
+    label: "Resumen",
+    icon: LayoutDashboard,
+    exact: true,
+  },
+  {
+    href: "/fundacion/capacitacion",
+    label: "Capacitación y sello",
+    icon: Award,
+    exact: false,
+  },
+  {
+    href: "/fundacion/campanas",
+    label: "Campañas e hitos",
+    icon: ClipboardCheck,
+    exact: false,
+  },
+  {
+    href: "/fundacion/donaciones",
+    label: "Donaciones y escrow",
+    icon: Wallet,
+    exact: false,
+  },
+  {
+    href: "/fundacion/evidencias",
+    label: "Evidencias y pagos",
+    icon: FileCheck2,
+    exact: false,
+  },
+];
+
+export function FoundationShell({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+
+  return (
+    <>
+      <header className="no-print sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+        <div className="max-w-6xl mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <Link
+            href="/fundacion"
+            className="flex items-center gap-gutter-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded"
+          >
+            <ReciclandoLogo />
+            <div className="flex flex-col">
+              <span className="font-title text-title-lg text-light-primary leading-none">
+                Reciclando sonrisas
+              </span>
+              <span className="font-label text-label-sm text-light-secondary">
+                Programa RENOVA · Gestión de fundación
+              </span>
+            </div>
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container text-light-on-primary-container px-gutter-md py-1.5 font-label text-label-sm">
+              <ShieldCheck className="w-4 h-4 text-light-primary" aria-hidden="true" />
+              <span>Fundación · Entidad vigilada</span>
+            </span>
+            <span className="hidden sm:inline-flex items-center rounded-full bg-light-surface-container border border-light-outline-variant text-light-on-surface-variant px-gutter-md py-1.5 font-mono text-label-sm">
+              Stellar Testnet
+            </span>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-full border border-light-outline text-light-primary px-gutter-md py-1.5 font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>Vista pública</span>
+            </Link>
+          </div>
+        </div>
+
+        <nav
+          aria-label="Secciones de la fundación"
+          className="border-t border-light-outline-variant bg-light-surface-container-low"
+        >
+          <div className="max-w-6xl mx-auto px-page-margin flex items-center gap-gutter-sm overflow-x-auto py-gutter-sm">
+            {NAV_ITEMS.map((item) => {
+              const isActive = item.exact
+                ? pathname === item.href
+                : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`inline-flex items-center gap-2 shrink-0 rounded-full px-gutter-md py-2 font-label text-label-lg transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
+                    isActive
+                      ? "bg-light-primary text-light-on-primary"
+                      : "text-light-on-surface-variant hover:bg-light-secondary-container hover:text-light-primary"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      </header>
+
+      <main className="flex-1 bg-light-surface">{children}</main>
+
+      <Footer />
+    </>
+  );
+}
