@@ -23,6 +23,15 @@ export interface RenovaSeal {
   issuedAt?: string;
 }
 
+export interface ProposedMilestone {
+  order: number;
+  title: string;
+  description: string;
+  deliverable: string;
+  dependsOn: string;
+  estimatedAmountCop: number;
+}
+
 export interface Organization {
   id: string;
   code: string;
@@ -36,6 +45,7 @@ export interface Organization {
   stellarPublicKey: string;
   modules: TrainingModule[];
   renovaSeal: RenovaSeal;
+  proposedMilestones?: ProposedMilestone[];
   createdAt: string;
 }
 

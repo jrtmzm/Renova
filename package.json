@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/__tests__/privacy.test.ts"
+    "test": "node --test src/lib/__tests__/privacy.test.ts src/lib/__tests__/renovaAgent.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

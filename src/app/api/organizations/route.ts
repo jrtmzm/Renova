@@ -3,6 +3,7 @@ import { z } from "zod";
 import { dbRepository } from "@/lib/storage/repository";
 import { stripOrganizationPii } from "@/lib/privacy";
 import { buildDefaultModules } from "@/lib/seed";
+import { ProposedMilestoneSchema } from "@/lib/renovaAgent";
 import type { Organization } from "@/lib/types";
 
 const CreateOrganizationSchema = z.object({
@@ -21,8 +22,9 @@ const CreateOrganizationSchema = z.object({
     .string()
     .trim()
     .min(10, "Describe la iniciativa e hitos propuestos (mínimo 10 caracteres).")
-    .max(1000),
+    .max(2500),
   municipality: z.string().trim().max(80).optional(),
+  proposedMilestones: z.array(ProposedMilestoneSchema).max(6).optional(),
 });
 
 function parseCopAmount(raw: number | string): number {
@@ -85,6 +87,10 @@ export async function POST(request: Request) {
         status: "PENDING",
         code: `#${code}`,
       },
+      ...(parsed.data.proposedMilestones &&
+      parsed.data.proposedMilestones.length > 0
+        ? { proposedMilestones: parsed.data.proposedMilestones }
+        : {}),
       createdAt: new Date().toISOString(),
     };
     db.organizations.push(org);
