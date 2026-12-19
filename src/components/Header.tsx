@@ -51,12 +51,12 @@ export function Header() {
           >
             <span>Portal fundación</span>
           </Link>
-          <a
-            href="#postular"
+          <Link
+            href="/postular"
             className="inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
           >
             <span>Postular proyecto</span>
-          </a>
+          </Link>
         </div>
       </div>
     </header>
