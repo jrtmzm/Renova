@@ -130,7 +130,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
   return (
     <section
       id="campana"
-      className="bg-light-surface-container-low border-y border-light-outline-variant py-section"
+      className="scroll-mt-24 bg-light-surface-container-low border-y border-light-outline-variant py-section"
     >
       <div className="max-w-6xl mx-auto px-page-margin">
         <div className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl">
@@ -187,7 +187,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                     aria-label="Progreso de financiamiento del proyecto"
                   >
                     <div
-                      className="h-full rounded-full bg-light-primary transition-all"
+                      className="h-full rounded-full bg-light-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
                       style={{ width: `${progressPct}%` }}
                     />
                   </div>
@@ -249,7 +249,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                         {formatCop(m.amountCop)}
                       </span>
                       <span
-                        className={`rounded-full px-gutter-md py-gutter-xs font-label text-label-sm ${meta.badgeClass}`}
+                        className={`rounded-full px-gutter-md py-gutter-xs font-label text-label-sm whitespace-nowrap shrink-0 ${meta.badgeClass}`}
                       >
                         {meta.label}
                       </span>
@@ -275,10 +275,10 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                 </p>
               </header>
 
-              <div className="flex flex-col gap-gutter-sm">
-                <span className="font-label text-label-lg text-light-on-surface">
+              <fieldset className="flex flex-col gap-gutter-sm">
+                <legend className="font-label text-label-lg text-light-on-surface mb-gutter-sm">
                   Selecciona un monto (COP)
-                </span>
+                </legend>
                 <div className="grid grid-cols-3 gap-gutter-sm">
                   {AMOUNTS.map((amount) => {
                     const selected = selectedAmount === amount;
@@ -286,11 +286,12 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                       <button
                         key={amount}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => {
                           setSelectedAmount(amount);
                           setDonated(false);
                         }}
-                        className={`rounded-md border py-gutter-sm font-mono text-mono-md transition-colors duration-150 ease-out tabular-nums cursor-pointer ${
+                        className={`min-h-11 rounded-md border py-gutter-sm font-mono text-mono-md transition-colors duration-150 ease-out tabular-nums cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
                           selected
                             ? "border-light-primary bg-light-surface-container-high text-light-primary"
                             : "border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:border-light-primary"
@@ -304,7 +305,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                 <p className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">
                   Equivalente estimado: {formatUsdc(copToUsdc(selectedAmount))}
                 </p>
-              </div>
+              </fieldset>
 
               <div className="rounded-md bg-light-surface-container p-gutter-md flex flex-col gap-gutter-xs border border-light-outline-variant">
                 <div className="flex items-center gap-gutter-sm">
@@ -329,7 +330,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                   className="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary cursor-pointer"
                 >
                   <LockOpen className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>Donar {formatCop(selectedAmount)} al escrow</span>
+                  <span>Donar {formatCop(selectedAmount)} en custodia</span>
                 </button>
                 {donated && (
                   <p

@@ -137,15 +137,15 @@ export function HeroSection() {
           <div className="flex flex-wrap items-center gap-gutter-md">
             <a
               href="#campana"
-              className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="inline-flex min-h-11 items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <HandHeart className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>Apoyar campaña activa</span>
+              <span>Ver proyectos activos</span>
             </a>
 
             <a
               href="#recorrido"
-              className="inline-flex items-center justify-center rounded-full border border-light-outline text-light-primary px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-light-outline text-light-primary px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <span>Ver cómo funciona</span>
             </a>

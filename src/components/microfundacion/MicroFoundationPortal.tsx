@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -36,6 +36,15 @@ import { MyProjectsTab } from "./MyProjectsTab";
 import { ProfileTab } from "./ProfileTab";
 
 const PROFILE_STORAGE_KEY = "renova_micro_profile_v1";
+const COURSES_STORAGE_KEY = "renova_micro_courses_v1";
+const PROJECTS_STORAGE_KEY = "renova_micro_projects_v1";
+
+const VALID_TABS: MicroPortalTab[] = [
+  "aprendizaje",
+  "propuesta",
+  "proyectos",
+  "perfil",
+];
 
 const TABS: Array<{
   id: MicroPortalTab;
@@ -57,20 +66,110 @@ export function MicroFoundationPortal() {
   const [profile, setProfile] = useState<MicroFoundationProfile>(
     INITIAL_MICRO_PROFILE,
   );
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as MicroFoundationProfile;
+      const savedProfile = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (savedProfile) {
+        const parsed = JSON.parse(savedProfile) as MicroFoundationProfile;
         if (parsed && parsed.name) {
           setProfile(parsed);
+        }
+      }
+      const savedCourses = window.localStorage.getItem(COURSES_STORAGE_KEY);
+      if (savedCourses) {
+        const parsed = JSON.parse(savedCourses) as MicroCourse[];
+        if (Array.isArray(parsed) && parsed.length === INITIAL_MICRO_COURSES.length) {
+          setCourses(parsed);
+        }
+      }
+      const savedProjects = window.localStorage.getItem(PROJECTS_STORAGE_KEY);
+      if (savedProjects) {
+        const parsed = JSON.parse(savedProjects) as MicroProject[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setProjects(parsed);
         }
       }
     } catch {
       // Ignore storage errors in restricted environments
     }
+
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get("tab") as MicroPortalTab | null;
+    if (tabParam && VALID_TABS.includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+
+    const onPopState = () => {
+      const nextParams = new URLSearchParams(window.location.search);
+      const nextTab = nextParams.get("tab") as MicroPortalTab | null;
+      if (nextTab && VALID_TABS.includes(nextTab)) {
+        setActiveTab(nextTab);
+      } else {
+        setActiveTab("aprendizaje");
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  const changeTab = (nextTab: MicroPortalTab) => {
+    setActiveTab(nextTab);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", nextTab);
+      window.history.replaceState({}, "", url.toString());
+    } catch {
+      // Ignore history errors
+    }
+  };
+
+  const handleTabKeyDown = (
+    e: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIndex: number | null = null;
+    if (e.key === "ArrowRight") nextIndex = (index + 1) % TABS.length;
+    else if (e.key === "ArrowLeft")
+      nextIndex = (index - 1 + TABS.length) % TABS.length;
+    else if (e.key === "Home") nextIndex = 0;
+    else if (e.key === "End") nextIndex = TABS.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      changeTab(TABS[nextIndex].id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  const persistCourses = (
+    updater: MicroCourse[] | ((prev: MicroCourse[]) => MicroCourse[]),
+  ) => {
+    setCourses((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      try {
+        window.localStorage.setItem(COURSES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore quota errors
+      }
+      return next;
+    });
+  };
+
+  const persistProjects = (
+    updater: MicroProject[] | ((prev: MicroProject[]) => MicroProject[]),
+  ) => {
+    setProjects((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      try {
+        window.localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore quota errors
+      }
+      return next;
+    });
+  };
 
   const persistProfile = (
     updater:
@@ -129,7 +228,7 @@ export function MicroFoundationPortal() {
     courseId: MicroCourse["id"],
     lessonId: string,
   ) => {
-    setCourses((prev) =>
+    persistCourses((prev) =>
       prev.map((course) => {
         if (course.id !== courseId) return course;
         const nextLessons = course.lessons.map((lesson) =>
@@ -149,7 +248,7 @@ export function MicroFoundationPortal() {
   };
 
   const handleCompleteCourse = (courseId: MicroCourse["id"]) => {
-    setCourses((prev) =>
+    persistCourses((prev) =>
       prev.map((course) => {
         if (course.id !== courseId) return course;
         return {
@@ -163,7 +262,7 @@ export function MicroFoundationPortal() {
   };
 
   const handleUnlockSealDemo = () => {
-    setCourses((prev) =>
+    persistCourses((prev) =>
       prev.map((course) => ({
         ...course,
         lessons: course.lessons.map((l) => ({ ...l, completed: true })),
@@ -174,7 +273,7 @@ export function MicroFoundationPortal() {
   };
 
   const handleProposalCreated = (newProject: MicroProject) => {
-    setProjects((prev) => [newProject, ...prev]);
+    persistProjects((prev) => [newProject, ...prev]);
   };
 
   const handleSubmitEvidence = (
@@ -183,7 +282,7 @@ export function MicroFoundationPortal() {
     files: EvidenceFileItem[],
     note: string,
   ) => {
-    setProjects((prev) =>
+    persistProjects((prev) =>
       prev.map((proj) => {
         if (proj.id !== projectId) return proj;
         return {
@@ -265,7 +364,7 @@ export function MicroFoundationPortal() {
           </div>
         </div>
 
-        {/* Nivel 2: Menú barra superior con las 3 pestañas */}
+        {/* Nivel 2: Menú barra superior con las 4 pestañas */}
         <nav
           aria-label="Secciones del portal de micro-fundaciones"
           className="border-t border-light-outline-variant bg-light-surface-container-low"
@@ -274,7 +373,7 @@ export function MicroFoundationPortal() {
             role="tablist"
             className="max-w-6xl mx-auto px-page-margin flex items-center gap-gutter-sm overflow-x-auto py-gutter-sm"
           >
-            {TABS.map((tab) => {
+            {TABS.map((tab, index) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               const showLock = tab.id === "propuesta" && !sealUnlocked;
@@ -282,11 +381,18 @@ export function MicroFoundationPortal() {
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  id={`micro-tab-${tab.id}`}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-2 shrink-0 rounded-full px-gutter-md py-2 font-label text-label-lg transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary cursor-pointer ${
+                  aria-controls={`micro-panel-${tab.id}`}
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => changeTab(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className={`inline-flex min-h-11 items-center gap-2 shrink-0 rounded-full px-gutter-md py-2 font-label text-label-lg transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary cursor-pointer ${
                     isActive
                       ? "bg-light-primary text-light-on-primary"
                       : "text-light-on-surface-variant hover:bg-light-secondary-container hover:text-light-primary"
@@ -309,36 +415,59 @@ export function MicroFoundationPortal() {
         </nav>
       </header>
 
-      <main className="flex-1 bg-light-surface">
-        <div role="tabpanel" hidden={activeTab !== "aprendizaje"}>
+      <main id="main-content" className="flex-1 bg-light-surface">
+        <div
+          id="micro-panel-aprendizaje"
+          role="tabpanel"
+          aria-labelledby="micro-tab-aprendizaje"
+          hidden={activeTab !== "aprendizaje"}
+        >
           <LearningTab
             courses={courses}
             sealUnlocked={sealUnlocked}
+            organizationName={profile.name}
+            organizationMunicipality={profile.municipality}
             onToggleLesson={handleToggleLesson}
             onCompleteCourse={handleCompleteCourse}
-            onGoToCreateProposal={() => setActiveTab("propuesta")}
+            onGoToCreateProposal={() => changeTab("propuesta")}
           />
         </div>
 
-        <div role="tabpanel" hidden={activeTab !== "propuesta"}>
+        <div
+          id="micro-panel-propuesta"
+          role="tabpanel"
+          aria-labelledby="micro-tab-propuesta"
+          hidden={activeTab !== "propuesta"}
+        >
           <CreateProposalTab
             sealUnlocked={sealUnlocked}
             completedCoursesCount={completedCoursesCount}
-            onGoToLearning={() => setActiveTab("aprendizaje")}
+            organizationName={profile.name}
+            onGoToLearning={() => changeTab("aprendizaje")}
             onUnlockSealDemo={handleUnlockSealDemo}
             onProposalCreated={handleProposalCreated}
-            onGoToProjects={() => setActiveTab("proyectos")}
+            onGoToProjects={() => changeTab("proyectos")}
           />
         </div>
 
-        <div role="tabpanel" hidden={activeTab !== "proyectos"}>
+        <div
+          id="micro-panel-proyectos"
+          role="tabpanel"
+          aria-labelledby="micro-tab-proyectos"
+          hidden={activeTab !== "proyectos"}
+        >
           <MyProjectsTab
             projects={projects}
             onSubmitEvidence={handleSubmitEvidence}
           />
         </div>
 
-        <div role="tabpanel" hidden={activeTab !== "perfil"}>
+        <div
+          id="micro-panel-perfil"
+          role="tabpanel"
+          aria-labelledby="micro-tab-perfil"
+          hidden={activeTab !== "perfil"}
+        >
           <ProfileTab
             profile={profile}
             sealUnlocked={sealUnlocked}

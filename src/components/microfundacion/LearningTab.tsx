@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Award,
@@ -27,6 +27,8 @@ import {
 interface LearningTabProps {
   courses: MicroCourse[];
   sealUnlocked: boolean;
+  organizationName: string;
+  organizationMunicipality: string;
   onToggleLesson: (courseId: MicroCourse["id"], lessonId: string) => void;
   onCompleteCourse: (courseId: MicroCourse["id"]) => void;
   onGoToCreateProposal: () => void;
@@ -41,6 +43,8 @@ const COURSE_ICONS: Record<MicroCourse["id"], typeof Megaphone> = {
 export function LearningTab({
   courses,
   sealUnlocked,
+  organizationName,
+  organizationMunicipality,
   onToggleLesson,
   onCompleteCourse,
   onGoToCreateProposal,
@@ -55,6 +59,20 @@ export function LearningTab({
     grade?: number;
     isSeal?: boolean;
   } | null>(null);
+
+  useEffect(() => {
+    if (!previewCertificate) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewCertificate(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [previewCertificate]);
 
   const completedCoursesCount = courses.filter(
     (course) => getCourseProgress(course).isCompleted,
@@ -131,7 +149,7 @@ export function LearningTab({
               className="w-full h-2.5 rounded-full bg-light-surface-container-high overflow-hidden"
             >
               <div
-                className="h-full rounded-full bg-mint-emerald transition-all duration-300"
+                className="h-full rounded-full bg-mint-emerald transition-[width] duration-300 ease-out motion-reduce:transition-none"
                 style={{ width: `${overallPercent}%` }}
               />
             </div>
@@ -239,7 +257,7 @@ export function LearningTab({
                   <div className="flex flex-col gap-gutter-xs">
                     <div className="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-mint-emerald transition-all duration-300"
+                        className="h-full rounded-full bg-mint-emerald transition-[width] duration-300 ease-out motion-reduce:transition-none"
                         style={{ width: `${progress.percent}%` }}
                       />
                     </div>
@@ -492,7 +510,7 @@ export function LearningTab({
               </span>
               <p className="font-body text-label-lg text-light-on-surface-variant">
                 {sealUnlocked
-                  ? `Credencial emitida para ${MICRO_ORGANIZATION_PROFILE.name} (${MICRO_ORGANIZATION_PROFILE.stellarCredentialHash}). La sección Crear propuesta ya está habilitada.`
+                  ? `Credencial emitida para ${organizationName} (${MICRO_ORGANIZATION_PROFILE.stellarCredentialHash}). La sección Crear propuesta ya está habilitada.`
                   : `Bloqueado hasta completar los 3 cursos (${completedCoursesCount}/${totalCoursesCount} completados). Al desbloquearse habilita automáticamente la sección Crear propuesta.`}
               </p>
             </div>
@@ -541,9 +559,12 @@ export function LearningTab({
           role="dialog"
           aria-modal="true"
           aria-label={`Certificado ${previewCertificate.title}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewCertificate(null);
+          }}
           className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-gutter-md"
         >
-          <div className="max-w-xl w-full rounded-lg bg-light-surface border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-lg shadow-lg">
+          <div className="max-w-xl w-full max-h-[90vh] overflow-y-auto overscroll-contain rounded-lg bg-light-surface border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-lg shadow-lg">
             <div className="flex items-start justify-between gap-gutter-md">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-sm">
                 <BadgeCheck className="w-4 h-4 text-light-primary" aria-hidden="true" />
@@ -573,9 +594,9 @@ export function LearningTab({
               <p className="font-body text-body-md text-light-on-surface-variant">
                 Se certifica que{" "}
                 <strong className="text-light-on-surface">
-                  {MICRO_ORGANIZATION_PROFILE.name}
+                  {organizationName}
                 </strong>{" "}
-                ({MICRO_ORGANIZATION_PROFILE.municipality}) completó
+                ({organizationMunicipality}) completó
                 satisfactoriamente los requisitos de formación y transparencia.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-xs">

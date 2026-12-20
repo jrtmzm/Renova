@@ -1,9 +1,10 @@
 import { Header } from "@/components/Header";
 import { HeroSection } from "@/components/HeroSection";
 import { JourneyTabs } from "@/components/JourneyTabs";
-import { ActiveCampaignSection } from "@/components/ActiveCampaignSection";
+import { ProjectsShowcaseSection } from "@/components/ProjectsShowcaseSection";
 import { TransparencyTable } from "@/components/TransparencyTable";
 import { Footer } from "@/components/Footer";
+import { INITIAL_CAMPAIGNS } from "@/data/fundacionMock";
 import { dbRepository } from "@/lib/storage/repository";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +16,13 @@ export default async function HomePage() {
   return (
     <>
       <Header />
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <HeroSection />
         <JourneyTabs />
-        {activeCampaign && <ActiveCampaignSection campaign={activeCampaign} />}
+        <ProjectsShowcaseSection
+          activeCampaign={activeCampaign}
+          proposals={INITIAL_CAMPAIGNS}
+        />
         <TransparencyTable entries={db.ledger} />
       </main>
       <Footer />

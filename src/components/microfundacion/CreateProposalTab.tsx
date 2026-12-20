@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -31,9 +31,12 @@ import {
   type MicroProject,
 } from "@/data/microFundacionMock";
 
+const PROPOSAL_DRAFT_KEY = "renova_proposal_draft_v1";
+
 interface CreateProposalTabProps {
   sealUnlocked: boolean;
   completedCoursesCount: number;
+  organizationName: string;
   onGoToLearning: () => void;
   onUnlockSealDemo: () => void;
   onProposalCreated: (project: MicroProject) => void;
@@ -78,6 +81,7 @@ const DEFAULT_MILESTONES: ProposedMilestone[] = [
 export function CreateProposalTab({
   sealUnlocked,
   completedCoursesCount,
+  organizationName,
   onGoToLearning,
   onUnlockSealDemo,
   onProposalCreated,
@@ -108,12 +112,44 @@ export function CreateProposalTab({
 
   const [assistantFilled, setAssistantFilled] = useState(false);
   const [draftSavedFlash, setDraftSavedFlash] = useState(false);
+  const [isDragActive, setIsDragActive] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdInfo, setCreatedInfo] = useState<{
     code: string;
     milestoneCount: number;
   } | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(PROPOSAL_DRAFT_KEY);
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as {
+        name?: string;
+        contactEmail?: string;
+        actionLine?: string;
+        municipality?: string;
+        estimatedGoalCop?: string;
+        initiativeSummary?: string;
+        proposedMilestones?: ProposedMilestone[];
+        attachedFiles?: Array<{ name: string; sizeLabel: string }>;
+      };
+      if (parsed.name) setName(parsed.name);
+      if (parsed.contactEmail) setContactEmail(parsed.contactEmail);
+      if (parsed.actionLine) setActionLine(parsed.actionLine);
+      if (parsed.municipality) setMunicipality(parsed.municipality);
+      if (parsed.estimatedGoalCop) setEstimatedGoalCop(parsed.estimatedGoalCop);
+      if (parsed.initiativeSummary) setInitiativeSummary(parsed.initiativeSummary);
+      if (Array.isArray(parsed.proposedMilestones) && parsed.proposedMilestones.length > 0) {
+        setProposedMilestones(parsed.proposedMilestones);
+      }
+      if (Array.isArray(parsed.attachedFiles)) {
+        setAttachedFiles(parsed.attachedFiles);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const goalNumeric = parseCopNumber(estimatedGoalCop);
   const milestonesValidation = validateCampaignMilestones(
@@ -208,8 +244,7 @@ export function CreateProposalTab({
     );
   };
 
-  const handleFileSelection = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
+  const addFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const added = Array.from(files).map((file) => ({
       name: file.name,
@@ -219,10 +254,31 @@ export function CreateProposalTab({
           : `${Math.max(1, Math.round(file.size / 1024))} KB`,
     }));
     setAttachedFiles((prev) => [...prev, ...added]);
+  };
+
+  const handleFileSelection = (e: React.ChangeEvent<HTMLInputElement>) => {
+    addFiles(e.target.files);
     e.target.value = "";
   };
 
   const handleSaveDraft = () => {
+    try {
+      window.localStorage.setItem(
+        PROPOSAL_DRAFT_KEY,
+        JSON.stringify({
+          name,
+          contactEmail,
+          actionLine,
+          municipality,
+          estimatedGoalCop,
+          initiativeSummary,
+          proposedMilestones,
+          attachedFiles,
+        }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
     setDraftSavedFlash(true);
     setTimeout(() => setDraftSavedFlash(false), 2500);
   };
@@ -233,6 +289,13 @@ export function CreateProposalTab({
     if (!sealUnlocked) {
       setError(
         "Primero debes completar los 3 cursos obligatorios en Aprendizaje para desbloquear tu Sello RENOVA.",
+      );
+      return;
+    }
+
+    if (!milestonesValidation.valid) {
+      setError(
+        `La suma de los hitos (${formatCop(milestonesValidation.sum)}) debe coincidir exactamente con la meta total (${formatCop(goalNumeric)}) antes de enviar.`,
       );
       return;
     }
@@ -268,7 +331,7 @@ export function CreateProposalTab({
         id: json.organization.id,
         code: `PRY-${cleanCode}`,
         title: name,
-        organizationName: MICRO_ORGANIZATION_PROFILE.name,
+        organizationName,
         municipality,
         actionLine,
         statusLabel: "Propuesta enviada · En revisión",
@@ -294,6 +357,11 @@ export function CreateProposalTab({
       };
 
       onProposalCreated(newProject);
+      try {
+        window.localStorage.removeItem(PROPOSAL_DRAFT_KEY);
+      } catch {
+        // Ignore storage errors
+      }
       setCreatedInfo({
         code: json.organization.renovaSeal.code,
         milestoneCount: proposedMilestones.length,
@@ -690,16 +758,30 @@ export function CreateProposalTab({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-md border-2 border-dashed border-light-outline bg-light-surface-container-low hover:bg-light-surface-container-high/50 transition-colors p-gutter-xl flex flex-col items-center justify-center gap-gutter-sm text-center cursor-pointer"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragActive(true);
+              }}
+              onDragLeave={() => setIsDragActive(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragActive(false);
+                addFiles(e.dataTransfer.files);
+              }}
+              className={`rounded-md border-2 border-dashed transition-colors p-gutter-xl flex flex-col items-center justify-center gap-gutter-sm text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
+                isDragActive
+                  ? "border-light-primary bg-light-surface-container-high"
+                  : "border-light-outline bg-light-surface-container-low hover:bg-light-surface-container-high/50"
+              }`}
             >
               <div className="w-10 h-10 rounded-full bg-light-primary-container flex items-center justify-center">
                 <Upload className="w-5 h-5 text-light-primary" aria-hidden="true" />
               </div>
               <span className="font-label text-label-lg text-light-on-surface">
-                Haz clic para adjuntar presupuesto detallado en PDF y cronograma
+                Arrastra o haz clic para adjuntar presupuesto en PDF y cronograma
               </span>
               <span className="font-body text-label-sm text-light-on-surface-variant">
-                Selecciona archivos desde tu equipo
+                Selecciona o suelta archivos desde tu equipo
               </span>
             </button>
 

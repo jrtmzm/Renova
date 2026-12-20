@@ -99,6 +99,7 @@ export function MyProjectsTab({
 
   const [formError, setFormError] = useState<string | null>(null);
   const [justSubmittedId, setJustSubmittedId] = useState<string | null>(null);
+  const [isDragActive, setIsDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   if (!project || !selectedMilestone) {
@@ -132,8 +133,7 @@ export function MyProjectsTab({
     setJustSubmittedId(null);
   };
 
-  const handleSelectFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const fileList = e.target.files;
+  const addEvidenceFiles = (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
 
     const added: EvidenceFileItem[] = Array.from(fileList).map((file, idx) => ({
@@ -148,6 +148,10 @@ export function MyProjectsTab({
       [selectedMilestone.id]: [...(prev[selectedMilestone.id] ?? currentFiles), ...added],
     }));
     setFormError(null);
+  };
+
+  const handleSelectFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    addEvidenceFiles(e.target.files);
     e.target.value = "";
   };
 
@@ -282,7 +286,7 @@ export function MyProjectsTab({
 
           <div className="rounded-md bg-light-surface border border-light-outline-variant p-gutter-md flex flex-col gap-1">
             <span className="font-label text-label-sm text-light-on-surface-variant">
-              Fondos en escrow
+              Fondos en custodia
             </span>
             <span className="font-mono text-title-lg text-light-on-surface tabular-nums">
               {formatCop(escrowRemainingCop)} COP
@@ -322,7 +326,7 @@ export function MyProjectsTab({
           </div>
           <div className="w-full h-2.5 rounded-full bg-light-surface-container-high overflow-hidden">
             <div
-              className="h-full rounded-full bg-mint-emerald transition-all duration-300"
+              className="h-full rounded-full bg-mint-emerald transition-[width] duration-300 ease-out motion-reduce:transition-none"
               style={{ width: `${releasePct}%` }}
             />
           </div>
@@ -498,7 +502,7 @@ export function MyProjectsTab({
                 <strong className="font-mono text-light-primary">
                   {formatCop(selectedMilestone.amountCop)} COP
                 </strong>{" "}
-                desde el escrow.
+                desde la custodia.
               </p>
               {selectedMilestone.stellarTxHash && (
                 <div className="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-1">
@@ -557,7 +561,21 @@ export function MyProjectsTab({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="rounded-md border-2 border-dashed border-light-outline bg-light-surface-container-low hover:bg-light-surface-container-high/50 transition-colors p-gutter-lg flex flex-col items-center justify-center gap-gutter-sm text-center cursor-pointer"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragActive(true);
+                }}
+                onDragLeave={() => setIsDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDragActive(false);
+                  addEvidenceFiles(e.dataTransfer.files);
+                }}
+                className={`rounded-md border-2 border-dashed transition-colors p-gutter-lg flex flex-col items-center justify-center gap-gutter-sm text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
+                  isDragActive
+                    ? "border-light-primary bg-light-surface-container-high"
+                    : "border-light-outline bg-light-surface-container-low hover:bg-light-surface-container-high/50"
+                }`}
               >
                 <div className="w-11 h-11 rounded-full bg-light-primary-container flex items-center justify-center">
                   <UploadCloud
@@ -682,7 +700,7 @@ export function MyProjectsTab({
                   aria-hidden="true"
                 />
                 <span>
-                  Al aprobarse, los fondos se liberan desde el escrow y la
+                  Al aprobarse, los fondos se liberan desde la custodia y la
                   evidencia se publica en el Portal de transparencia.
                 </span>
               </p>

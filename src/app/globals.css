@@ -103,6 +103,11 @@
   --text-label-lg--letter-spacing: 0.1px;
   --text-label-lg--font-weight: 600;
 
+  --text-label-md: 13px;
+  --text-label-md--line-height: 18px;
+  --text-label-md--letter-spacing: 0.15px;
+  --text-label-md--font-weight: 600;
+
   --text-label-sm: 12px;
   --text-label-sm--line-height: 16px;
   --text-label-sm--letter-spacing: 0.2px;
@@ -119,13 +124,31 @@
   }
 }
 
-/* Base de página con textura verde fija (sirve de fondo para el efecto ventana) */
+section[id] {
+  scroll-margin-top: 6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Base de página con textura verde (sirve de fondo para el efecto ventana) */
 html,
 body {
   background-image: url("/textures/engin-akyurt-HEMIBJ8QQuA-unsplash.jpg");
   background-size: cover;
   background-position: center;
-  background-attachment: fixed;
+  background-attachment: scroll;
 }
 
 /* Fondo principal de la aplicación con textura de concreto */
@@ -138,7 +161,7 @@ body {
     url("/textures/bhavya-kashyap-d8OyklsYfDo-unsplash.jpg");
   background-size: cover;
   background-position: center;
-  background-attachment: fixed;
+  background-attachment: scroll;
 }
 
 /* Fondo de tablas y tarjetas destacadas con textura de papel */
@@ -155,15 +178,19 @@ table,
 }
 
 table thead tr {
-  background-color: rgba(246, 244, 223, 0.6) !important;
+  background-color: rgba(246, 244, 223, 0.6);
 }
 
 table tbody tr {
-  background-color: rgba(255, 255, 255, 0.32) !important;
+  background-color: rgba(255, 255, 255, 0.32);
 }
 
 table tbody tr:nth-child(even) {
-  background-color: rgba(253, 252, 248, 0.48) !important;
+  background-color: rgba(253, 252, 248, 0.48);
+}
+
+table tbody tr:hover {
+  background-color: rgba(229, 248, 237, 0.6);
 }
 
 /* Botones principales como ventana hacia el fondo verde */
@@ -175,8 +202,18 @@ a.bg-light-primary {
     url("/textures/engin-akyurt-HEMIBJ8QQuA-unsplash.jpg");
   background-size: cover;
   background-position: center;
-  background-attachment: fixed;
+  background-attachment: scroll;
   box-shadow: inset 0 1px 3px rgba(15, 31, 24, 0.35);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html,
+  body,
+  .app-concrete-surface,
+  button.bg-light-primary,
+  a.bg-light-primary {
+    background-attachment: fixed;
+  }
 }
 
 button.bg-light-primary:hover:not(:disabled),
@@ -208,4 +245,29 @@ a.bg-light-primary:hover {
 
 .scrollbar-minimal::-webkit-scrollbar-thumb:hover {
   background-color: rgba(29, 78, 53, 0.55);
+}
+
+/* Ocultar barra de scroll en carrusel continuo */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes journeyPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-journey-panel {
+  animation: journeyPanelIn 240ms ease-out both;
 }

@@ -13,7 +13,12 @@ export function Footer() {
         </div>
         <div className="flex flex-wrap items-center gap-gutter-lg">
           <span className="font-label text-label-lg">@reciclandosonrisas</span>
-          <span className="font-mono text-mono-md">3157189059</span>
+          <a
+            href="tel:+573157189059"
+            className="font-mono text-mono-md hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-pill rounded"
+          >
+            3157189059
+          </a>
           <span className="font-label text-label-lg">
             info@reciclandosonrisas
           </span>
