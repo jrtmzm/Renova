@@ -25,16 +25,16 @@ export function TransparencyTable({ entries }: { entries: LedgerMovement[] }) {
       <div className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl">
         <div className="flex flex-col gap-gutter-xs max-w-2xl">
           <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary">
-            Registro de transparencia en Stellar
+            Registro público de transparencia
           </h2>
           <p className="font-body text-body-md text-light-on-surface-variant">
-            Consulta pública de ingresos al escrow, liberaciones aprobadas y
+            Consulta pública de ingresos al proyecto, liberaciones aprobadas y
             evidencias verificadas, sin exponer identidad de donantes ni
             beneficiarios.
           </p>
         </div>
         <span className="font-mono text-mono-md text-light-primary bg-light-surface-container-high px-gutter-md py-gutter-xs rounded-full">
-          Trustless Work · Testnet
+          Auditoría abierta · RENOVA
         </span>
       </div>
 
@@ -55,7 +55,7 @@ export function TransparencyTable({ entries }: { entries: LedgerMovement[] }) {
                 Estado
               </th>
               <th className="px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface">
-                Evidencia / Hash
+                Evidencia / Comprobante
               </th>
             </tr>
           </thead>

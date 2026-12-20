@@ -19,10 +19,10 @@ const STEPS = [
     shortTitle: "Habilitación",
     subtitle: "Sello Renova",
     heading: "2. Habilitación con Sello Renova",
-    body: "Al aprobar los módulos, Reciclando Sonrisas otorga el Sello Renova como credencial verificable en cadena, habilitando a la organización para publicar campañas y recibir fondos sin requerir trámites complejos previos.",
+    body: "Al aprobar los módulos, Reciclando Sonrisas otorga el Sello Renova como credencial verificada, habilitando a la organización para publicar campañas y recibir fondos sin requerir trámites complejos previos.",
     badge: {
       icon: "verified" as const,
-      text: "Credencial verificable en Stellar",
+      text: "Credencial verificada RENOVA",
     },
   },
   {
@@ -42,9 +42,9 @@ const STEPS = [
     id: 4,
     label: "Paso 4",
     shortTitle: "Donación protegida",
-    subtitle: "Escrow en Stellar",
-    heading: "4. Donación protegida en escrow",
-    body: "Los aportes de la fundación o de donantes externos quedan resguardados en un escrow sobre Stellar (Trustless Work / Soroban) y se liberan solo cuando la organización sube evidencia y la fundación la aprueba. Reciclando Sonrisas emite los certificados de donación.",
+    subtitle: "Fondos protegidos",
+    heading: "4. Donación protegida por hitos",
+    body: "Los aportes de la fundación o de donantes externos quedan resguardados bajo custodia segura y se liberan solo cuando la organización sube evidencia y la fundación la aprueba. Reciclando Sonrisas emite los certificados de donación.",
     badge: {
       icon: "shield" as const,
       text: "Liberación condicionada a evidencia",
@@ -56,7 +56,7 @@ const STEPS = [
     shortTitle: "Transparencia",
     subtitle: "Evidencia pública",
     heading: "5. Transparencia en tiempo real",
-    body: "Donantes y fundación consultan en cualquier momento cuánto dinero ingresó al escrow, cuánto se liberó por hito y qué evidencia respalda cada entrega, sin exponer datos personales en blockchain.",
+    body: "Donantes y fundación consultan en cualquier momento cuánto dinero ingresó al proyecto, cuánto se liberó por hito y qué evidencia respalda cada entrega, sin exponer datos personales.",
     badge: {
       icon: "eye" as const,
       text: "Auditoría abierta y sin datos personales",

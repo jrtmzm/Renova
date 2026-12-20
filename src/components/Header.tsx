@@ -4,7 +4,7 @@ import { ReciclandoLogo } from "./ReciclandoLogo";
 export function Header() {
   return (
     <header className="no-print sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
-      <div className="max-w-6xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div className="max-w-6xl mx-auto px-gutter-md sm:px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
         <Link
           href="/"
           className="flex items-center gap-gutter-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded"
@@ -44,16 +44,16 @@ export function Header() {
           </a>
         </nav>
 
-        <div className="flex items-center gap-gutter-sm">
+        <div className="flex flex-wrap items-center gap-gutter-sm">
           <Link
             href="/fundacion"
-            className="inline-flex items-center justify-center rounded-full border border-light-outline text-light-primary px-gutter-md py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+            className="inline-flex items-center justify-center rounded-full border border-light-outline text-light-primary px-gutter-md py-2 font-label text-label-md sm:text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
           >
             <span>Portal fundación</span>
           </Link>
           <Link
             href="/postular"
-            className="inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+            className="inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-gutter-md sm:px-gutter-lg py-2 font-label text-label-md sm:text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
           >
             <span>Postular proyecto</span>
           </Link>

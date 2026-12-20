@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArrowRight,
@@ -5,72 +7,180 @@ import {
   ClipboardCheck,
   FileCheck2,
   ShieldAlert,
+  Users,
   Wallet,
 } from "lucide-react";
+import { DONATION_SERIES_BY_RANGE } from "@/data/fundacionMock";
+import { useFoundationStore } from "@/components/fundacion/FoundationStore";
 import {
-  INITIAL_CAMPAIGNS,
-  INITIAL_DONATIONS,
-  INITIAL_EVIDENCES,
-  INITIAL_ORGANIZATIONS,
-  formatCop,
-} from "@/data/fundacionMock";
+  DonationsGrowthChart,
+  InteractivePieCard,
+  type PieSlice,
+} from "@/components/fundacion/DashboardCharts";
 
 const SECTIONS = [
   {
     href: "/fundacion/capacitacion",
-    title: "Evaluación de módulos y Sello RENOVA",
+    title: "Verificación y Sello RENOVA",
     description:
       "Revisa el avance en marketing digital, formulación de proyectos y contabilidad para habilitar organizaciones locales.",
-    cta: "Evaluar organizaciones",
+    cta: "Ir a Verificación",
     badge: "2 por evaluar",
     icon: Award,
   },
   {
-    href: "/fundacion/campanas",
-    title: "Verificación de postulaciones e hitos",
+    href: "/fundacion/organizaciones",
+    title: "Organizaciones aprobadas",
     description:
-      "Valida iniciativas ambientales, define plazos y distribuye los montos por hito antes de publicarlas.",
-    cta: "Verificar campañas",
-    badge: "1 por verificar",
+      "Consulta el directorio paginado de organizaciones con Sello RENOVA, sus miembros y proyectos realizados o en curso.",
+    cta: "Ver Organizaciones",
+    badge: "12 aprobadas",
+    icon: Users,
+  },
+  {
+    href: "/fundacion/campanas",
+    title: "Campañas e hitos",
+    description:
+      "Valida iniciativas ambientales, define plazos, montos por hito y contratos de garantía para anticipos.",
+    cta: "Ir a Campañas",
+    badge: "2 por aprobar",
     icon: ClipboardCheck,
   },
   {
     href: "/fundacion/donaciones",
-    title: "Donaciones directas, AML y escrow",
+    title: "Donaciones y respaldo",
     description:
-      "Registra aportes recibidos por la fundación, emite certificados de donación y fondea el escrow en Trustless Work.",
-    cta: "Gestionar donaciones",
-    badge: "1 escrow pendiente",
+      "Registra aportes recibidos por la fundación, emite certificados de donación y asigna los fondos protegidos por hitos.",
+    cta: "Ir a Donaciones",
+    badge: "1 respaldo pendiente",
     icon: Wallet,
   },
   {
     href: "/fundacion/evidencias",
-    title: "Revisión de evidencias y liberación",
+    title: "Revisión de pagos",
     description:
-      "Audita facturas, fotos y actas comunitarias para aprobar hitos y liberar fondos desde Stellar Testnet.",
-    cta: "Revisar evidencias",
-    badge: "1 evidencia pendiente",
+      "Audita cotizaciones, facturas, fotos y actas comunitarias para aprobar hitos y liberar fondos de manera segura.",
+    cta: "Ir a Pagos",
+    badge: "2 por auditar",
     icon: FileCheck2,
   },
 ];
 
 export default function FundacionOverviewPage() {
-  const pendingOrgs = INITIAL_ORGANIZATIONS.filter(
-    (o) => o.status === "pendiente",
-  ).length;
-  const pendingCampaigns = INITIAL_CAMPAIGNS.filter(
-    (c) => c.status === "por_verificar",
-  ).length;
-  const totalDonated = INITIAL_DONATIONS.reduce(
-    (acc, d) => acc + d.amountCop,
-    0,
+  const {
+    organizations,
+    approvedOrganizations,
+    campaigns,
+    donations,
+    evidences,
+  } = useFoundationStore();
+
+  const pendingOrgs = organizations.filter((o) => o.status === "pendiente");
+  const approvedOrgs = organizations.filter((o) => o.status === "aprobada");
+  const reinforcementOrgs = organizations.filter(
+    (o) => o.status === "refuerzo",
   );
-  const pendingEvidences = INITIAL_EVIDENCES.filter(
-    (e) => e.status === "pendiente",
-  ).length;
+
+  const pendingCampaigns = campaigns.filter(
+    (c) => c.status === "por_verificar",
+  );
+  const publishedCampaigns = campaigns.filter(
+    (c) => c.status === "publicada",
+  );
+  const completedCampaigns = campaigns.filter(
+    (c) => c.status === "finalizada",
+  );
+
+  const pendingEvidences = evidences.filter((e) => e.status === "pendiente");
+  const approvedEvidences = evidences.filter((e) => e.status === "aprobada");
+  const correctionEvidences = evidences.filter(
+    (e) => e.status === "correccion",
+  );
+
+  const pendingEscrows = donations.filter((d) => !d.escrowFunded).length;
+
+  const orgSlices: PieSlice[] = [
+    {
+      id: "org-aprobada",
+      label: "Sello otorgado",
+      count: approvedOrgs.length,
+      color: "#1D4E35",
+      details: approvedOrgs.map((o) => o.name),
+    },
+    {
+      id: "org-pendiente",
+      label: "Por evaluar",
+      count: pendingOrgs.length,
+      color: "#5DC092",
+      details: pendingOrgs.map((o) => o.name),
+    },
+    {
+      id: "org-refuerzo",
+      label: "En refuerzo",
+      count: reinforcementOrgs.length,
+      color: "#D97706",
+      details: reinforcementOrgs.map((o) => o.name),
+    },
+  ];
+
+  const campaignSlices: PieSlice[] = [
+    {
+      id: "camp-realizados",
+      label: "Realizados",
+      count: completedCampaigns.length,
+      color: "#1D4E35",
+      details: completedCampaigns.map((c) => c.organization),
+    },
+    {
+      id: "camp-proceso",
+      label: "En proceso",
+      count: publishedCampaigns.length,
+      color: "#5DC092",
+      details: publishedCampaigns.map((c) => c.organization),
+    },
+    {
+      id: "camp-aprobar",
+      label: "Por aprobar",
+      count: pendingCampaigns.length,
+      color: "#D97706",
+      details: pendingCampaigns.map((c) => c.organization),
+    },
+  ];
+
+  const evidenceSlices: PieSlice[] = [
+    {
+      id: "ev-aprobada",
+      label: "Hitos liberados",
+      count: approvedEvidences.length,
+      color: "#1D4E35",
+      details: approvedEvidences.map((e) => e.organization),
+    },
+    {
+      id: "ev-pendiente",
+      label: "Pendientes",
+      count: pendingEvidences.length,
+      color: "#5DC092",
+      details: pendingEvidences.map((e) => e.organization),
+    },
+    {
+      id: "ev-correccion",
+      label: "En corrección",
+      count: correctionEvidences.length,
+      color: "#BA1A1A",
+      details: correctionEvidences.map((e) => e.organization),
+    },
+  ];
+
+  const badgeByHref: Record<string, string> = {
+    "/fundacion/capacitacion": `${pendingOrgs.length} por evaluar`,
+    "/fundacion/organizaciones": `${approvedOrganizations.length} aprobadas`,
+    "/fundacion/campanas": `${pendingCampaigns.length} por aprobar`,
+    "/fundacion/donaciones": `${pendingEscrows} respaldo pendiente`,
+    "/fundacion/evidencias": `${pendingEvidences.length} por auditar`,
+  };
 
   return (
-    <div className="max-w-6xl mx-auto px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">
+    <div className="max-w-6xl w-full min-w-0 mx-auto px-gutter-md sm:px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">
       <section className="flex flex-col gap-gutter-sm">
         <span className="inline-flex items-center self-start rounded-full bg-light-primary-container text-light-on-primary-container px-gutter-md py-1 font-label text-label-sm">
           Vista general operativa
@@ -80,63 +190,37 @@ export default function FundacionOverviewPage() {
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl">
           Coordina el recorrido completo de cada organización local: desde el
-          fortalecimiento y el Sello RENOVA hasta el fondeo en Trustless Work y
-          la liberación verificable por hitos.
+          fortalecimiento y el Sello RENOVA hasta la asignación de fondos y
+          la liberación verificable por hitos. Pasa el cursor sobre los gráficos
+          para ver el detalle por estado.
         </p>
       </section>
 
       <section
-        aria-label="Indicadores principales"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md"
+        aria-label="Distribución operativa por estado"
+        className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg"
       >
-        <div className="rounded-lg bg-light-surface-container border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-light-on-surface-variant">
-            Organizaciones por evaluar
-          </span>
-          <span className="font-mono text-headline-md text-light-primary tabular-nums">
-            {pendingOrgs}
-          </span>
-          <span className="font-body text-label-sm text-light-on-surface-variant">
-            Listas para Sello RENOVA
-          </span>
-        </div>
-
-        <div className="rounded-lg bg-light-surface-container border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-light-on-surface-variant">
-            Postulaciones por verificar
-          </span>
-          <span className="font-mono text-headline-md text-light-primary tabular-nums">
-            {pendingCampaigns}
-          </span>
-          <span className="font-body text-label-sm text-light-on-surface-variant">
-            Pendientes de plazos y montos
-          </span>
-        </div>
-
-        <div className="rounded-lg bg-light-surface-container border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-light-on-surface-variant">
-            Donaciones recibidas (AML)
-          </span>
-          <span className="font-mono text-headline-md text-light-primary tabular-nums">
-            {formatCop(totalDonated)}
-          </span>
-          <span className="font-body text-label-sm text-light-on-surface-variant">
-            {INITIAL_DONATIONS.length} aportes canalizados
-          </span>
-        </div>
-
-        <div className="rounded-lg bg-light-surface-container-high border border-light-primary-container p-gutter-lg flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-light-on-surface-variant">
-            Evidencias por auditar
-          </span>
-          <span className="font-mono text-headline-md text-light-primary tabular-nums">
-            {pendingEvidences}
-          </span>
-          <span className="font-body text-label-sm text-light-on-surface-variant">
-            Listas para liberar hito
-          </span>
-        </div>
+        <InteractivePieCard
+          title="Organizaciones RENOVA"
+          subtitle="Estado de evaluación de módulos y sello"
+          unitLabel="orgs"
+          slices={orgSlices}
+        />
+        <InteractivePieCard
+          title="Proyectos"
+          subtitle="Estado de proyectos realizados, en proceso y por aprobar"
+          unitLabel="proyectos"
+          slices={campaignSlices}
+        />
+        <InteractivePieCard
+          title="Evidencias y pagos"
+          subtitle="Estado de soportes y liberación de hitos"
+          unitLabel="hitos"
+          slices={evidenceSlices}
+        />
       </section>
+
+      <DonationsGrowthChart seriesByRange={DONATION_SERIES_BY_RANGE} />
 
       <section
         aria-label="Módulos de gestión"
@@ -158,7 +242,7 @@ export default function FundacionOverviewPage() {
                     />
                   </div>
                   <span className="rounded-full bg-light-primary-container text-light-on-primary-container px-gutter-md py-1 font-label text-label-sm">
-                    {section.badge}
+                    {badgeByHref[section.href] ?? section.badge}
                   </span>
                 </div>
 
@@ -193,13 +277,12 @@ export default function FundacionOverviewPage() {
         />
         <div className="flex flex-col gap-gutter-xs">
           <p className="font-label text-label-lg text-light-on-surface">
-            Privacidad y custodia en Stellar Testnet
+            Privacidad y custodia de los aportes
           </p>
           <p className="font-body text-body-md text-light-on-surface-variant">
             Todas las donaciones ingresan a Fundación Reciclando Sonrisas para
-            validación AML previa y emisión de certificados. Ningún dato
-            personal de donantes, beneficiarios o menores se registra en
-            blockchain.
+            validación previa y emisión de certificados. Ningún dato personal de
+            donantes, beneficiarios o menores se publica en el registro abierto.
           </p>
         </div>
       </aside>

@@ -120,7 +120,7 @@ export function HeroSection() {
               aria-hidden="true"
             />
             <span className="font-label text-label-sm">
-              Donaciones protegidas con escrow en Stellar
+              Donaciones protegidas por hitos verificables
             </span>
           </div>
 

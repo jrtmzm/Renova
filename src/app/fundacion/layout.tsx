@@ -4,7 +4,7 @@ import { FoundationShell } from "@/components/fundacion/FoundationShell";
 export const metadata: Metadata = {
   title: "Panel de gestión de la fundación — Plataforma RENOVA",
   description:
-    "Evaluación de módulos RENOVA, verificación de iniciativas ambientales, donaciones y liberación por hitos en Trustless Work.",
+    "Evaluación de módulos RENOVA, verificación de iniciativas ambientales, donaciones y liberación por hitos.",
 };
 
 export default function FundacionLayout({

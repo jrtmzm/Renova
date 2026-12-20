@@ -9,10 +9,12 @@ import {
   FileCheck2,
   LayoutDashboard,
   ShieldCheck,
+  Users,
   Wallet,
 } from "lucide-react";
 import { ReciclandoLogo } from "@/components/ReciclandoLogo";
 import { Footer } from "@/components/Footer";
+import { FoundationStoreProvider } from "./FoundationStore";
 
 const NAV_ITEMS = [
   {
@@ -23,25 +25,31 @@ const NAV_ITEMS = [
   },
   {
     href: "/fundacion/capacitacion",
-    label: "Capacitación y sello",
+    label: "Verificación",
     icon: Award,
     exact: false,
   },
   {
+    href: "/fundacion/organizaciones",
+    label: "Organizaciones",
+    icon: Users,
+    exact: false,
+  },
+  {
     href: "/fundacion/campanas",
-    label: "Campañas e hitos",
+    label: "Campañas",
     icon: ClipboardCheck,
     exact: false,
   },
   {
     href: "/fundacion/donaciones",
-    label: "Donaciones y escrow",
+    label: "Donaciones",
     icon: Wallet,
     exact: false,
   },
   {
     href: "/fundacion/evidencias",
-    label: "Evidencias y pagos",
+    label: "Pagos",
     icon: FileCheck2,
     exact: false,
   },
@@ -56,8 +64,8 @@ export function FoundationShell({
 
   return (
     <>
-      <header className="no-print sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
-        <div className="max-w-6xl mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <header className="no-print sticky top-0 z-30 w-full bg-light-surface border-b border-light-outline-variant">
+        <div className="max-w-6xl mx-auto px-gutter-md sm:px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <Link
             href="/"
             className="flex items-center gap-gutter-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded"
@@ -78,9 +86,6 @@ export function FoundationShell({
               <ShieldCheck className="w-4 h-4 text-light-primary" aria-hidden="true" />
               <span>Fundación · Entidad vigilada</span>
             </span>
-            <span className="hidden sm:inline-flex items-center rounded-full bg-light-surface-container border border-light-outline-variant text-light-on-surface-variant px-gutter-md py-1.5 font-mono text-label-sm">
-              Stellar Testnet
-            </span>
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-full border border-light-outline text-light-primary px-gutter-md py-1.5 font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
@@ -93,9 +98,9 @@ export function FoundationShell({
 
         <nav
           aria-label="Secciones de la fundación"
-          className="border-t border-light-outline-variant bg-light-surface-container-low"
+          className="w-full border-t border-light-outline-variant bg-light-surface-container-low"
         >
-          <div className="max-w-6xl mx-auto px-page-margin flex items-center gap-gutter-sm overflow-x-auto py-gutter-sm">
+          <div className="max-w-6xl mx-auto px-gutter-md sm:px-page-margin flex items-center justify-start md:justify-center gap-gutter-sm overflow-x-auto py-gutter-sm">
             {NAV_ITEMS.map((item) => {
               const isActive = item.exact
                 ? pathname === item.href
@@ -121,7 +126,9 @@ export function FoundationShell({
         </nav>
       </header>
 
-      <main className="flex-1 bg-light-surface">{children}</main>
+      <main className="flex-1 w-full min-w-0 bg-transparent">
+        <FoundationStoreProvider>{children}</FoundationStoreProvider>
+      </main>
 
       <Footer />
     </>

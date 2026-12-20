@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "VolkswagenSerial";
+  src:
+    url("/fonts/Volkswagen-Serial-Black-Regular.woff2") format("woff2"),
+    url("/fonts/Volkswagen-Serial-Black-Regular.woff") format("woff");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 @theme inline {
   --color-forest-green: #1d4e35;
   --color-mint-emerald: #5dc092;
@@ -45,11 +55,11 @@
   --spacing-section: 64px;
   --spacing-page-margin: 24px;
 
-  --font-display: "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
-  --font-headline: "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
-  --font-title: "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-label: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "VolkswagenSerial", sans-serif;
+  --font-headline: "VolkswagenSerial", sans-serif;
+  --font-title: "VolkswagenSerial", sans-serif;
+  --font-body: sans-serif;
+  --font-label: sans-serif;
   --font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-display-lg: 48px;
@@ -107,4 +117,95 @@
   .no-print {
     display: none !important;
   }
+}
+
+/* Base de página con textura verde fija (sirve de fondo para el efecto ventana) */
+html,
+body {
+  background-image: url("/textures/engin-akyurt-HEMIBJ8QQuA-unsplash.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+/* Fondo principal de la aplicación con textura de concreto */
+.app-concrete-surface {
+  background-image:
+    linear-gradient(
+      rgba(253, 252, 248, 0.84),
+      rgba(253, 252, 248, 0.84)
+    ),
+    url("/textures/bhavya-kashyap-d8OyklsYfDo-unsplash.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+/* Fondo de tablas y tarjetas destacadas con textura de papel */
+table,
+.texture-paper {
+  background-image:
+    linear-gradient(
+      rgba(253, 252, 248, 0.72),
+      rgba(246, 244, 223, 0.76)
+    ),
+    url("/textures/brown-paper-text-space.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+table thead tr {
+  background-color: rgba(246, 244, 223, 0.6) !important;
+}
+
+table tbody tr {
+  background-color: rgba(255, 255, 255, 0.32) !important;
+}
+
+table tbody tr:nth-child(even) {
+  background-color: rgba(253, 252, 248, 0.48) !important;
+}
+
+/* Botones principales como ventana hacia el fondo verde */
+button.bg-light-primary,
+a.bg-light-primary {
+  background-color: transparent;
+  background-image:
+    linear-gradient(rgba(15, 31, 24, 0.25), rgba(15, 31, 24, 0.25)),
+    url("/textures/engin-akyurt-HEMIBJ8QQuA-unsplash.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  box-shadow: inset 0 1px 3px rgba(15, 31, 24, 0.35);
+}
+
+button.bg-light-primary:hover:not(:disabled),
+a.bg-light-primary:hover {
+  background-image:
+    linear-gradient(rgba(15, 31, 24, 0.12), rgba(15, 31, 24, 0.12)),
+    url("/textures/engin-akyurt-HEMIBJ8QQuA-unsplash.jpg");
+}
+
+/* Scrollbar minimalista sin fondo (solo guía) */
+.scrollbar-minimal {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(29, 78, 53, 0.35) transparent;
+}
+
+.scrollbar-minimal::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-minimal::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-minimal::-webkit-scrollbar-thumb {
+  background-color: rgba(29, 78, 53, 0.35);
+  border-radius: 9999px;
+}
+
+.scrollbar-minimal::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(29, 78, 53, 0.55);
 }

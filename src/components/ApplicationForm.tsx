@@ -244,8 +244,8 @@ export function ApplicationForm({
                 className="font-label text-label-sm text-light-on-surface-variant"
               >
                 {assistantFilled && !contactEmail
-                  ? "Completa tu correo de contacto para finalizar (nunca se guarda en blockchain)"
-                  : "Usado solo para coordinación interna, nunca en blockchain"}
+                  ? "Completa tu correo de contacto para finalizar (uso privado de la fundación)"
+                  : "Usado solo para coordinación interna, nunca se publica"}
               </span>
             </label>
           </div>
@@ -331,7 +331,7 @@ export function ApplicationForm({
               {createdInfo.milestoneCount > 0
                 ? ` con ${createdInfo.milestoneCount} hitos preliminares registrados`
                 : ""}
-              . Tus datos de contacto quedan resguardados off-chain; siguiente
+              . Tus datos de contacto quedan resguardados de forma privada; siguiente
               paso: completar los módulos RENOVA.
             </p>
           )}
@@ -344,7 +344,7 @@ export function ApplicationForm({
               Organizaciones en ruta RENOVA ({organizations.length})
             </span>
             <span className="font-label text-label-sm text-light-on-surface-variant">
-              Solo códigos públicos y avance de módulos (cero PII)
+              Solo códigos públicos y avance de módulos (sin datos personales)
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">

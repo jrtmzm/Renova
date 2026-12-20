@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Plataforma RENOVA — Reciclando Sonrisas",
   description:
-    "De la capacitación al financiamiento verificable sobre Stellar Testnet.",
+    "De la capacitación al financiamiento verificable por hitos.",
 };
 
 export default function RootLayout({
@@ -13,26 +13,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="scroll-smooth">
+    <html lang="es" className="scroll-smooth overflow-x-hidden">
       <head>
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&display=swap"
-          rel="stylesheet"
-        />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&display=swap"
-          rel="stylesheet"
-        />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
           href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="bg-light-surface text-light-on-surface font-body antialiased">
-        <div className="min-h-screen flex flex-col">{children}</div>
+      <body className="text-light-on-surface font-body antialiased overflow-x-hidden">
+        <div className="min-h-screen w-full max-w-full min-w-0 flex flex-col overflow-x-hidden app-concrete-surface">
+          {children}
+        </div>
       </body>
     </html>
   );

@@ -7,8 +7,8 @@ export function Footer() {
             Fundación Reciclando Sonrisas
           </span>
           <span className="font-label text-label-sm text-sage-pill">
-            Plataforma RENOVA · Escrow sobre Stellar Testnet · Sin datos
-            personales en blockchain
+            Plataforma RENOVA · Financiamiento transparente por hitos · Sin
+            datos personales públicos
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-gutter-lg">

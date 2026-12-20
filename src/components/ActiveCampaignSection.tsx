@@ -175,7 +175,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                       </span>
                     </div>
                     <span className="font-mono text-mono-md text-light-secondary tabular-nums">
-                      {progressPct}% en escrow
+                      {progressPct}% financiado
                     </span>
                   </div>
                   <div
@@ -184,7 +184,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                     aria-valuenow={progressPct}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-label="Progreso de financiamiento en escrow"
+                    aria-label="Progreso de financiamiento del proyecto"
                   >
                     <div
                       className="h-full rounded-full bg-light-primary transition-all"
@@ -196,7 +196,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                       Liberado: {formatCop(campaign.releasedCop)}
                     </span>
                     <span className="font-label text-label-sm tabular-nums">
-                      En custodia escrow: {formatCop(inEscrowCop)}
+                      En custodia: {formatCop(inEscrowCop)}
                     </span>
                     <span className="font-label text-label-sm tabular-nums">
                       Faltan: {formatCop(remainingCop)}
@@ -208,7 +208,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
 
             <div className="flex flex-col gap-gutter-md">
               <h3 className="font-title text-title-lg text-light-on-surface">
-                Hitos de liberación en escrow
+                Hitos de liberación del proyecto
               </h3>
 
               {campaign.milestones.map((m) => {
@@ -264,10 +264,10 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
             <article className="rounded-lg bg-light-surface border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
               <header className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-light-secondary uppercase tracking-wide">
-                  Aporte protegido · Stellar Testnet
+                  Aporte protegido · RENOVA
                 </span>
                 <h3 className="font-headline text-headline-md text-light-primary">
-                  Aportar al escrow del proyecto
+                  Aportar al fondo del proyecto
                 </h3>
                 <p className="font-body text-body-md text-light-on-surface-variant">
                   Tu aporte permanece en custodia y solo se libera al aprobar la
@@ -318,8 +318,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                 </div>
                 <p className="font-body text-body-md text-light-on-surface-variant">
                   Reciclando Sonrisas gestiona la verificación previa y emite tu
-                  certificado de donación. Ningún dato personal se registra en
-                  blockchain.
+                  certificado de donación. Ningún dato personal se hace público.
                 </p>
               </div>
 

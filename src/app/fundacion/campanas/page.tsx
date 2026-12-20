@@ -1,65 +1,139 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar,
   CheckCircle2,
   ClipboardCheck,
+  FileSignature,
+  Lock,
   Minus,
   Plus,
+  Search,
   SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
 import {
-  INITIAL_CAMPAIGNS,
   type CampaignMilestone,
   type CampaignProposal,
   formatCop,
 } from "@/data/fundacionMock";
+import { useFoundationStore } from "@/components/fundacion/FoundationStore";
+
+function normalizeText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
 
 function calcAmountFromProportion(goalCop: number, pct: number): number {
   return Math.round((goalCop * pct) / 100);
 }
 
 export default function CampanasPage() {
-  const [campaigns, setCampaigns] =
-    useState<CampaignProposal[]>(INITIAL_CAMPAIGNS);
+  const { campaigns, saveCampaignMilestones } = useFoundationStore();
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(
     null,
   );
   const [draftMilestones, setDraftMilestones] = useState<CampaignMilestone[]>(
     [],
   );
+  const [confirmingPublish, setConfirmingPublish] = useState(false);
+
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
 
   const selectedCampaign =
     campaigns.find((c) => c.id === selectedCampaignId) ?? null;
+  const pendingCampaigns = useMemo(() => {
+    const base = campaigns.filter((c) => c.status === "por_verificar");
+    const q = normalizeText(searchQuery.trim());
+    if (!q) return base;
+    return base.filter(
+      (c) =>
+        normalizeText(c.title).includes(q) ||
+        normalizeText(c.organization).includes(q) ||
+        normalizeText(c.territory).includes(q),
+    );
+  }, [campaigns, searchQuery]);
+  const isLocked =
+    selectedCampaign?.status === "publicada" ||
+    selectedCampaign?.status === "finalizada";
+
+  const closeModal = () => {
+    setSelectedCampaignId(null);
+    setConfirmingPublish(false);
+    window.requestAnimationFrame(() => {
+      openerRef.current?.focus();
+    });
+  };
 
   useEffect(() => {
     if (!selectedCampaignId) return;
+
+    const dialogEl = dialogRef.current;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    if (!openerRef.current && prevFocused instanceof HTMLButtonElement) {
+      openerRef.current = prevFocused;
+    }
+
+    const focusables = dialogEl?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    focusables?.[0]?.focus();
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setSelectedCampaignId(null);
+        window.requestAnimationFrame(() => {
+          openerRef.current?.focus();
+        });
+        return;
+      }
+
+      if (e.key === "Tab" && dialogEl) {
+        const items = Array.from(
+          dialogEl.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedCampaignId]);
 
-  const openMilestonesModal = (camp: CampaignProposal) => {
+  const openMilestonesModal = (
+    camp: CampaignProposal,
+    triggerEl?: HTMLButtonElement | null,
+  ) => {
+    if (triggerEl) {
+      openerRef.current = triggerEl;
+    }
     setSelectedCampaignId(camp.id);
     setDraftMilestones(camp.milestones.map((m) => ({ ...m })));
-  };
-
-  const closeModal = () => {
-    setSelectedCampaignId(null);
+    setConfirmingPublish(false);
   };
 
   const updateDraftMilestone = (
     milestoneId: string,
     patch: Partial<CampaignMilestone>,
   ) => {
-    if (!selectedCampaign) return;
+    if (!selectedCampaign || isLocked) return;
     setDraftMilestones((prev) =>
       prev.map((m) => {
         if (m.id !== milestoneId) return m;
@@ -78,6 +152,7 @@ export default function CampanasPage() {
   };
 
   const adjustProportion = (milestoneId: string, delta: number) => {
+    if (isLocked) return;
     const current = draftMilestones.find((m) => m.id === milestoneId);
     if (!current) return;
     updateDraftMilestone(milestoneId, {
@@ -86,7 +161,7 @@ export default function CampanasPage() {
   };
 
   const addMilestone = () => {
-    if (!selectedCampaign) return;
+    if (!selectedCampaign || isLocked) return;
     const usedPct = draftMilestones.reduce(
       (sum, m) => sum + m.proportionPct,
       0,
@@ -110,25 +185,25 @@ export default function CampanasPage() {
   };
 
   const removeMilestone = (milestoneId: string) => {
+    if (isLocked) return;
     setDraftMilestones((prev) =>
       prev.length > 1 ? prev.filter((m) => m.id !== milestoneId) : prev,
     );
   };
 
+  const handleSendGuaranteeContract = (milestoneId: string) => {
+    if (isLocked) return;
+    updateDraftMilestone(milestoneId, {
+      guaranteeContractSent: true,
+      guaranteeContractSentAt: new Date().toLocaleDateString("es-CO"),
+    });
+  };
+
   const saveDraft = (publish: boolean) => {
-    if (!selectedCampaign) return;
-    setCampaigns((prev) =>
-      prev.map((camp) =>
-        camp.id === selectedCampaign.id
-          ? {
-              ...camp,
-              milestones: draftMilestones,
-              status: publish ? "publicada" : camp.status,
-            }
-          : camp,
-      ),
-    );
-    setSelectedCampaignId(null);
+    if (!selectedCampaign || isLocked) return;
+    saveCampaignMilestones(selectedCampaign.id, draftMilestones, publish);
+    setConfirmingPublish(false);
+    closeModal();
   };
 
   const totalProportion = draftMilestones.reduce(
@@ -140,9 +215,13 @@ export default function CampanasPage() {
     0,
   );
   const isProportionValid = totalProportion === 100;
+  const hasPendingGuaranteeContracts = draftMilestones.some(
+    (m) => m.advancePayment && !m.guaranteeContractSent,
+  );
+  const canPublish = isProportionValid && !hasPendingGuaranteeContracts;
 
   return (
-    <div className="max-w-6xl mx-auto px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">
+    <div className="max-w-6xl w-full min-w-0 mx-auto px-gutter-md sm:px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">
       <section className="flex flex-col gap-gutter-xs max-w-2xl">
         <span className="inline-flex items-center self-start rounded-full bg-light-primary-container text-light-on-primary-container px-gutter-md py-1 font-label text-label-sm">
           Etapa 3 · Auditoría de proyectos y cronograma
@@ -156,14 +235,55 @@ export default function CampanasPage() {
         </p>
       </section>
 
+      <section className="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div className="relative w-full sm:max-w-sm">
+          <Search
+            className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            name="search-campaigns"
+            autoComplete="off"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar proyecto, organización o municipio..."
+            aria-label="Buscar proyecto, organización o municipio"
+            className="w-full rounded-full border border-light-outline-variant bg-light-surface pl-10 pr-9 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Limpiar búsqueda"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <span className="font-label text-label-sm text-light-on-surface-variant">
+          {pendingCampaigns.length}{" "}
+          {pendingCampaigns.length === 1
+            ? "proyecto por auditar"
+            : "proyectos por auditar"}
+        </span>
+      </section>
+
       <section
         aria-label="Lista de proyectos por auditar"
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg"
       >
-        {campaigns.map((camp) => (
+        {pendingCampaigns.length === 0 && (
+          <div className="col-span-full rounded-lg bg-light-surface-container-low border border-light-outline-variant p-gutter-xl text-center font-body text-body-md text-light-on-surface-variant">
+            No hay proyectos pendientes por auditar en este momento.
+          </div>
+        )}
+        {pendingCampaigns.map((camp) => (
           <article
             key={camp.id}
-            className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-lg"
+            className="min-w-0 rounded-lg bg-light-surface-container-low border border-light-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col justify-between gap-gutter-lg"
           >
             <div className="flex flex-col gap-gutter-md">
               <div className="flex items-center justify-between gap-gutter-sm">
@@ -172,20 +292,23 @@ export default function CampanasPage() {
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-label text-label-sm ${
-                    camp.status === "publicada"
+                    camp.status === "publicada" || camp.status === "finalizada"
                       ? "bg-light-primary-container text-light-on-primary-container"
                       : "bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant"
                   }`}
                 >
-                  {camp.status === "publicada" && (
+                  {(camp.status === "publicada" ||
+                    camp.status === "finalizada") && (
                     <CheckCircle2
                       className="w-3.5 h-3.5 text-light-primary"
                       aria-hidden="true"
                     />
                   )}
-                  {camp.status === "publicada"
-                    ? "Publicada"
-                    : "Por auditar"}
+                  {camp.status === "finalizada"
+                    ? "Realizado"
+                    : camp.status === "publicada"
+                      ? "Publicada"
+                      : "Por auditar"}
                 </span>
               </div>
 
@@ -220,12 +343,12 @@ export default function CampanasPage() {
 
               <button
                 type="button"
-                onClick={() => openMilestonesModal(camp)}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-2.5 font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                onClick={(e) => openMilestonesModal(camp, e.currentTarget)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-2.5 font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
               >
                 <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
                 <span>
-                  {camp.status === "publicada"
+                  {camp.status === "publicada" || camp.status === "finalizada"
                     ? "Ver hitos configurados"
                     : "Establecer hitos"}
                 </span>
@@ -240,9 +363,15 @@ export default function CampanasPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-hitos-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-md overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeModal();
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-md overflow-hidden"
         >
-          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl bg-light-surface border border-light-outline-variant shadow-[0_8px_24px_rgba(15,31,24,0.12)] p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
+          <div
+            ref={dialogRef}
+            className="w-full max-w-4xl max-h-[90vh] overflow-y-auto overscroll-contain scrollbar-minimal rounded-xl bg-light-surface border border-light-outline-variant shadow-[0_8px_24px_rgba(15,31,24,0.12)] p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg"
+          >
             <div className="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-light-secondary">
@@ -255,7 +384,8 @@ export default function CampanasPage() {
                   id="modal-hitos-title"
                   className="font-headline text-headline-md text-light-primary"
                 >
-                  Establecer hitos — {selectedCampaign.title}
+                  {isLocked ? "Hitos aprobados (solo lectura)" : "Establecer hitos"} —{" "}
+                  {selectedCampaign.title}
                 </h2>
               </div>
 
@@ -263,11 +393,23 @@ export default function CampanasPage() {
                 type="button"
                 onClick={closeModal}
                 aria-label="Cerrar formulario de hitos"
-                className="w-10 h-10 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                className="w-10 h-10 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
+
+            {isLocked && (
+              <div
+                role="status"
+                className="rounded-lg bg-light-primary-container text-light-on-primary-container px-gutter-md py-gutter-sm flex items-center gap-gutter-sm font-label text-label-md"
+              >
+                <Lock className="w-4 h-4 shrink-0 text-light-primary" aria-hidden="true" />
+                <span>
+                  Esta campaña ya fue publicada y sus hitos están aprobados; no se pueden modificar.
+                </span>
+              </div>
+            )}
 
             <div className="flex flex-col gap-gutter-md">
               {draftMilestones.map((milestone, index) => (
@@ -280,7 +422,7 @@ export default function CampanasPage() {
                       Hito {index + 1}
                     </span>
 
-                    {selectedCampaign.status !== "publicada" &&
+                    {selectedCampaign.status === "por_verificar" &&
                       draftMilestones.length > 1 && (
                         <button
                           type="button"
@@ -301,14 +443,16 @@ export default function CampanasPage() {
                       </span>
                       <input
                         type="text"
+                        name={`milestone-title-${milestone.id}`}
+                        autoComplete="off"
                         value={milestone.title}
-                        disabled={selectedCampaign.status === "publicada"}
+                        disabled={isLocked}
                         onChange={(e) =>
                           updateDraftMilestone(milestone.id, {
                             title: e.target.value,
                           })
                         }
-                        className="rounded-sm border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md text-light-on-surface disabled:bg-light-surface-container focus:border-light-primary focus:outline-none"
+                        className="rounded-sm border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md text-light-on-surface disabled:bg-light-surface-container focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container"
                       />
                     </label>
 
@@ -319,14 +463,16 @@ export default function CampanasPage() {
                       </span>
                       <input
                         type="date"
+                        name={`milestone-deadline-${milestone.id}`}
+                        autoComplete="off"
                         value={milestone.deadline}
-                        disabled={selectedCampaign.status === "publicada"}
+                        disabled={isLocked}
                         onChange={(e) =>
                           updateDraftMilestone(milestone.id, {
                             deadline: e.target.value,
                           })
                         }
-                        className="rounded-sm border border-light-outline-variant bg-light-surface px-3 py-2 font-mono text-mono-md text-light-on-surface disabled:bg-light-surface-container focus:border-light-primary focus:outline-none"
+                        className="rounded-sm border border-light-outline-variant bg-light-surface px-3 py-2 font-mono text-mono-md text-light-on-surface disabled:bg-light-surface-container focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container"
                       />
                     </label>
                   </div>
@@ -338,14 +484,16 @@ export default function CampanasPage() {
                       </span>
                       <input
                         type="text"
+                        name={`milestone-deliverable-${milestone.id}`}
+                        autoComplete="off"
                         value={milestone.deliverable}
-                        disabled={selectedCampaign.status === "publicada"}
+                        disabled={isLocked}
                         onChange={(e) =>
                           updateDraftMilestone(milestone.id, {
                             deliverable: e.target.value,
                           })
                         }
-                        className="rounded-sm border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md text-light-on-surface disabled:bg-light-surface-container focus:border-light-primary focus:outline-none"
+                        className="rounded-sm border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md text-light-on-surface disabled:bg-light-surface-container focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container"
                       />
                     </label>
 
@@ -353,43 +501,46 @@ export default function CampanasPage() {
                       <span className="font-label text-label-sm text-light-on-surface-variant">
                         Proporción (%)
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => adjustProportion(milestone.id, -5)}
                           disabled={
-                            selectedCampaign.status === "publicada" ||
+                            isLocked ||
                             milestone.proportionPct <= 0
                           }
                           aria-label={`Disminuir proporción del hito ${index + 1}`}
-                          className="w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface flex items-center justify-center text-light-primary hover:bg-light-secondary-container disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                          className="w-10 h-10 shrink-0 rounded-full border border-light-outline-variant bg-light-surface flex items-center justify-center text-light-primary hover:bg-light-secondary-container disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                         >
                           <Minus className="w-4 h-4" aria-hidden="true" />
                         </button>
                         <input
                           type="number"
+                          name={`milestone-proportion-${milestone.id}`}
+                          autoComplete="off"
+                          inputMode="numeric"
                           min={0}
                           max={100}
                           step={1}
                           value={milestone.proportionPct}
-                          disabled={selectedCampaign.status === "publicada"}
+                          disabled={isLocked}
                           onChange={(e) =>
                             updateDraftMilestone(milestone.id, {
                               proportionPct: Number(e.target.value) || 0,
                             })
                           }
                           aria-label={`Porcentaje del hito ${index + 1}`}
-                          className="w-full text-center rounded-sm border border-light-outline-variant bg-light-surface px-2 py-2 font-mono text-mono-md text-light-primary tabular-nums disabled:bg-light-surface-container focus:border-light-primary focus:outline-none"
+                          className="w-full min-w-0 text-center rounded-sm border border-light-outline-variant bg-light-surface px-2 py-2 font-mono text-mono-md text-light-primary tabular-nums disabled:bg-light-surface-container focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container"
                         />
                         <button
                           type="button"
                           onClick={() => adjustProportion(milestone.id, 5)}
                           disabled={
-                            selectedCampaign.status === "publicada" ||
+                            isLocked ||
                             milestone.proportionPct >= 100
                           }
                           aria-label={`Aumentar proporción del hito ${index + 1}`}
-                          className="w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface flex items-center justify-center text-light-primary hover:bg-light-secondary-container disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                          className="w-10 h-10 shrink-0 rounded-full border border-light-outline-variant bg-light-surface flex items-center justify-center text-light-primary hover:bg-light-secondary-container disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                         >
                           <Plus className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -405,15 +556,87 @@ export default function CampanasPage() {
                       </span>
                     </div>
                   </div>
+
+                  <div className="rounded-md bg-light-surface border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-sm">
+                    <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(milestone.advancePayment)}
+                        disabled={isLocked}
+                        onChange={(e) =>
+                          updateDraftMilestone(milestone.id, {
+                            advancePayment: e.target.checked,
+                            ...(e.target.checked
+                              ? {}
+                              : {
+                                  guaranteeContractSent: false,
+                                  guaranteeContractSentAt: undefined,
+                                }),
+                          })
+                        }
+                        className="h-4 w-4 rounded border-light-outline text-light-primary focus:ring-light-primary disabled:opacity-50"
+                      />
+                      <span className="font-label text-label-md text-light-on-surface">
+                        Pago por adelantado (antes de ejecutar el proyecto)
+                      </span>
+                    </label>
+
+                    {milestone.advancePayment && (
+                      <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+                        <span className="font-body text-label-sm text-light-on-surface-variant">
+                          {milestone.guaranteeContractSent
+                            ? `Contrato de garantías enviado${
+                                milestone.guaranteeContractSentAt
+                                  ? ` (${milestone.guaranteeContractSentAt})`
+                                  : ""
+                              }.`
+                            : "Requiere respaldo formal antes de liberar el desembolso anticipado."}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSendGuaranteeContract(milestone.id)
+                          }
+                          disabled={
+                            isLocked || Boolean(milestone.guaranteeContractSent)
+                          }
+                          className={`inline-flex items-center gap-1.5 rounded-full px-gutter-md py-1.5 font-label text-label-sm transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
+                            milestone.guaranteeContractSent
+                              ? "bg-light-primary-container text-light-on-primary-container cursor-default"
+                              : "bg-light-primary text-light-on-primary hover:bg-light-secondary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                          }`}
+                        >
+                          {milestone.guaranteeContractSent ? (
+                            <>
+                              <CheckCircle2
+                                className="w-3.5 h-3.5"
+                                aria-hidden="true"
+                              />
+                              <span>Contrato de garantías enviado</span>
+                            </>
+                          ) : (
+                            <>
+                              <FileSignature
+                                className="w-3.5 h-3.5"
+                                aria-hidden="true"
+                              />
+                              <span>Enviar contrato de garantías</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
 
-              {selectedCampaign.status !== "publicada" && (
+              {!isLocked && (
                 <div>
                   <button
                     type="button"
                     onClick={addMilestone}
-                    className="inline-flex items-center gap-2 rounded-full border border-light-outline text-light-primary px-gutter-lg py-2 font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                    className="inline-flex items-center gap-2 rounded-full border border-light-outline text-light-primary px-gutter-lg py-2 font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
                     <span>Agregar un hito más</span>
@@ -449,8 +672,22 @@ export default function CampanasPage() {
                 </div>
 
                 {!isProportionValid && (
-                  <span className="font-label text-label-sm text-light-error">
+                  <span
+                    role="alert"
+                    aria-live="polite"
+                    className="font-label text-label-sm text-light-error"
+                  >
                     La suma de proporciones debe ser exactamente 100%.
+                  </span>
+                )}
+
+                {hasPendingGuaranteeContracts && (
+                  <span
+                    role="alert"
+                    aria-live="polite"
+                    className="font-label text-label-sm text-light-error"
+                  >
+                    Envía el contrato de garantías de los hitos con pago por adelantado antes de publicar.
                   </span>
                 )}
               </div>
@@ -459,30 +696,52 @@ export default function CampanasPage() {
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="rounded-full border border-light-outline text-light-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-light-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                  className="rounded-full border border-light-outline text-light-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-light-surface cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                 >
                   Cerrar
                 </button>
 
-                {selectedCampaign.status !== "publicada" && (
+                {!isLocked && !confirmingPublish && (
                   <>
                     <button
                       type="button"
                       onClick={() => saveDraft(false)}
-                      className="rounded-full bg-light-secondary-container border border-light-primary-container text-light-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                      className="rounded-full bg-light-secondary-container border border-light-primary-container text-light-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-light-primary-container cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                     >
                       Guardar borrador
                     </button>
                     <button
                       type="button"
-                      onClick={() => saveDraft(true)}
-                      disabled={!isProportionValid}
-                      className="inline-flex items-center gap-2 rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-2.5 font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                      onClick={() => setConfirmingPublish(true)}
+                      disabled={!canPublish}
+                      className="inline-flex items-center gap-2 rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-2.5 font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                     >
                       <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
                       <span>Publicar campaña verificada</span>
                     </button>
                   </>
+                )}
+
+                {!isLocked && confirmingPublish && (
+                  <div className="flex flex-wrap items-center gap-gutter-sm rounded-full bg-light-primary-container px-gutter-md py-1.5">
+                    <span className="font-label text-label-sm text-light-on-primary-container">
+                      ¿Confirmar publicación? Los hitos quedarán bloqueados.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => saveDraft(true)}
+                      className="rounded-full bg-light-primary text-light-on-primary px-3.5 py-1.5 font-label text-label-sm hover:bg-light-secondary cursor-pointer"
+                    >
+                      Confirmar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingPublish(false)}
+                      className="rounded-full border border-light-outline bg-light-surface text-light-primary px-3 py-1.5 font-label text-label-sm hover:bg-light-surface-container cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
