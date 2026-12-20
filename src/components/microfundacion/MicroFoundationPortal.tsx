@@ -306,72 +306,79 @@ export function MicroFoundationPortal() {
 
   return (
     <>
-      <header className="no-print sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
-        {/* Nivel 1: Marca Reciclando Sonrisas + Estado Sello RENOVA + Vista pública */}
-        <div className="max-w-6xl mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <header className="no-print sticky top-0 z-30 bg-light-surface/88 backdrop-blur-md border-b border-light-outline-variant shadow-xs">
+        {/* Nivel 1: Marca + estado Sello compacto + volver a vista pública */}
+        <div className="max-w-6xl mx-auto px-gutter-md sm:px-page-margin h-[62px] flex items-center justify-between gap-gutter-sm sm:gap-gutter-md">
           <Link
             href="/"
-            className="flex items-center gap-gutter-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded"
+            className="flex items-center gap-gutter-sm shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
           >
             <ReciclandoLogo />
             <div className="flex flex-col">
-              <span className="font-title text-title-lg text-light-primary leading-none">
+              <span
+                translate="no"
+                className="font-title text-label-lg sm:text-title-lg text-light-primary leading-none whitespace-nowrap"
+              >
                 Reciclando sonrisas
               </span>
-              <span className="font-label text-label-sm text-light-secondary">
-                Programa RENOVA · Portal Micro-fundaciones
+              <span className="hidden sm:block font-label text-label-sm text-light-secondary leading-tight mt-0.5 whitespace-nowrap">
+                <span translate="no">RENOVA</span> · Portal Micro-fundaciones
               </span>
             </div>
           </Link>
 
-          <div className="flex flex-wrap items-center gap-gutter-sm">
+          <div className="flex items-center gap-gutter-xs sm:gap-gutter-sm shrink-0">
             {sealUnlocked ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container text-light-on-primary-container px-gutter-md py-1.5 font-label text-label-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container text-light-on-primary-container px-2.5 sm:px-gutter-md py-1 font-label text-label-sm whitespace-nowrap">
                 <BadgeCheck
-                  className="w-4 h-4 text-light-primary"
+                  className="w-4 h-4 text-light-primary shrink-0"
                   aria-hidden="true"
                 />
-                <span>
-                  Sello RENOVA activo · {MICRO_ORGANIZATION_PROFILE.sealCode}
+                <span className="hidden sm:inline">Sello activo · </span>
+                <span className="font-mono tabular-nums">
+                  {MICRO_ORGANIZATION_PROFILE.sealCode}
                 </span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container border border-light-outline-variant text-light-on-surface px-gutter-md py-1.5 font-label text-label-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container border border-light-outline-variant text-light-on-surface px-2.5 sm:px-gutter-md py-1 font-label text-label-sm whitespace-nowrap tabular-nums">
                 <ShieldCheck
-                  className="w-4 h-4 text-light-primary"
+                  className="w-4 h-4 text-light-primary shrink-0"
                   aria-hidden="true"
                 />
+                <span className="hidden sm:inline">Sello: </span>
                 <span>
-                  Sello RENOVA: {completedCoursesCount}/{courses.length} cursos
+                  {completedCoursesCount}/{courses.length} cursos
                 </span>
               </span>
             )}
 
-            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-gutter-md py-1.5 font-label text-label-sm">
-              <MapPin className="w-3.5 h-3.5 text-light-secondary" aria-hidden="true" />
-              <span>
-                {profile.name} · {profile.municipality}
-              </span>
+            <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-gutter-md py-1 font-label text-label-sm whitespace-nowrap max-w-[260px]">
+              <MapPin
+                className="w-3.5 h-3.5 text-light-secondary shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{profile.name}</span>
             </span>
 
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-light-outline text-light-primary px-gutter-md py-1.5 font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              aria-label="Volver a la vista pública"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-light-outline bg-light-surface/70 text-light-primary px-3 sm:px-gutter-md font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
-              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Vista pública</span>
+              <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Vista pública</span>
             </Link>
           </div>
         </div>
 
-        {/* Nivel 2: Menú barra superior con las 4 pestañas */}
+        {/* Nivel 2: Pestañas compactas sin scroll visible */}
         <nav
           aria-label="Secciones del portal de micro-fundaciones"
-          className="border-t border-light-outline-variant bg-light-surface-container-low"
+          className="border-t border-light-outline-variant/70 bg-light-surface-container-low/80"
         >
           <div
             role="tablist"
-            className="max-w-6xl mx-auto px-page-margin flex items-center gap-gutter-sm overflow-x-auto py-gutter-sm"
+            className="max-w-6xl mx-auto px-gutter-md sm:px-page-margin flex items-center gap-1 sm:gap-gutter-xs overflow-x-auto scrollbar-none py-1.5"
           >
             {TABS.map((tab, index) => {
               const Icon = tab.icon;
@@ -392,7 +399,7 @@ export function MicroFoundationPortal() {
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => changeTab(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, index)}
-                  className={`inline-flex min-h-11 items-center gap-2 shrink-0 rounded-full px-gutter-md py-2 font-label text-label-lg transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary cursor-pointer ${
+                  className={`inline-flex min-h-10 items-center gap-1.5 shrink-0 rounded-full px-3.5 sm:px-gutter-md py-1.5 font-label text-label-md sm:text-label-lg transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary cursor-pointer ${
                     isActive
                       ? "bg-light-primary text-light-on-primary"
                       : "text-light-on-surface-variant hover:bg-light-secondary-container hover:text-light-primary"
