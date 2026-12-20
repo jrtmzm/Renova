@@ -1,4 +1,62 @@
-export type MicroPortalTab = "aprendizaje" | "propuesta" | "proyectos";
+export type MicroPortalTab =
+  | "aprendizaje"
+  | "propuesta"
+  | "proyectos"
+  | "perfil";
+
+export interface ProfilePhoto {
+  id: string;
+  caption: string;
+  location: string;
+  dataUrl?: string;
+  accentTone?: "forest" | "mint" | "cream";
+}
+
+export interface CompletedProjectRecord {
+  id: string;
+  title: string;
+  year: string;
+  territory: string;
+  axis: string;
+  impactMetric: string;
+  summary: string;
+  beneficiaries: string;
+}
+
+export interface ProfileComment {
+  id: string;
+  author: string;
+  role: "Fundación Reciclando Sonrisas" | "Micro-fundación" | "Aliado comunitario";
+  dateLabel: string;
+  content: string;
+}
+
+export interface MicroFoundationProfile {
+  name: string;
+  tagline: string;
+  territory: string;
+  municipality: string;
+  actionLine: string;
+  organizationType: string;
+  foundedYear: string;
+  volunteersCount: number;
+  familiesImpacted: number;
+  representativeName: string;
+  email: string;
+  phone: string;
+  meetingPoint: string;
+  socials: {
+    instagram: string;
+    facebook: string;
+    youtube: string;
+    website: string;
+  };
+  purpose: string;
+  goals: string[];
+  photos: ProfilePhoto[];
+  completedProjects: CompletedProjectRecord[];
+  comments: ProfileComment[];
+}
 
 export interface CourseLesson {
   id: string;
@@ -69,6 +127,97 @@ export const MICRO_ORGANIZATION_PROFILE = {
   municipality: "Puerto Colombia, Atlántico",
   sealCode: "RNV-2026-084",
   stellarCredentialHash: "G9RN...7X3A",
+};
+
+export const INITIAL_MICRO_PROFILE: MicroFoundationProfile = {
+  name: "Colectivo EcoManglar",
+  tagline: "Restauración de manglares y educación costera liderada por familias del Atlántico",
+  territory: "Atlántico",
+  municipality: "Puerto Colombia, Atlántico",
+  actionLine: "Conservación y educación ambiental",
+  organizationType: "Colectivo comunitario de base (sin RUT obligatorio)",
+  foundedYear: "2023",
+  volunteersCount: 34,
+  familiesImpacted: 85,
+  representativeName: "Camila Mendoza",
+  email: "contacto@colectivoecomanglar.org",
+  phone: "+57 315 482 9012",
+  meetingPoint: "Casa Comunitaria Sector La Playa, Puerto Colombia",
+  socials: {
+    instagram: "@colectivoecomanglar",
+    facebook: "fb.com/colectivoecomanglar",
+    youtube: "youtube.com/@ecomanglaratlantico",
+    website: "ecomanglar.org.co",
+  },
+  purpose:
+    "Recuperar ecosistemas de mangle rojo degradados en la costa del Atlántico mediante viveros comunitarios, jornadas participativas de siembra y formación ambiental práctica para jóvenes y familias pescadoras.",
+  goals: [
+    "Establecer un vivero permanente con capacidad de 1.500 plántulas anuales de mangle rojo.",
+    "Formar a 120 jóvenes y familias locales en conservación costera y separación de residuos.",
+    "Recuperar 3 toneladas de plásticos costeros en jornadas mensuales junto a voluntarios.",
+  ],
+  photos: [
+    {
+      id: "photo-1",
+      caption: "Adecuación comunitaria del vivero de mangle rojo",
+      location: "Puerto Colombia · Ene 2026",
+      accentTone: "forest",
+    },
+    {
+      id: "photo-2",
+      caption: "Jornada de limpieza costera y pesaje de residuos aprovechables",
+      location: "Ciénaga de Mallorquín · Nov 2025",
+      accentTone: "mint",
+    },
+    {
+      id: "photo-3",
+      caption: "Taller práctico de economía circular con familias pescadoras",
+      location: "Sector La Playa · Sep 2025",
+      accentTone: "cream",
+    },
+  ],
+  completedProjects: [
+    {
+      id: "done-1",
+      title: "Brigada costera limpia · Ciénaga Viva",
+      year: "2025",
+      territory: "Puerto Colombia, Atlántico",
+      axis: "Reciclaje y economía circular",
+      impactMetric: "1.420 kg de residuos recuperados",
+      summary:
+        "Se realizaron 6 jornadas comunitarias de recolección y clasificación de plásticos costeros entregados a recicladores de oficio del municipio.",
+      beneficiaries: "48 familias y 22 voluntarios",
+    },
+    {
+      id: "done-2",
+      title: "Semillero juvenil Guardianes del Mangle",
+      year: "2024",
+      territory: "Puerto Colombia, Atlántico",
+      axis: "Educación ambiental",
+      impactMetric: "320 plántulas sembradas · 84% supervivencia",
+      summary:
+        "Ciclo de 8 talleres teóricos y prácticos sobre la importancia del manglar como barrera natural frente a la erosión costera.",
+      beneficiaries: "35 jóvenes comunitarios",
+    },
+  ],
+  comments: [
+    {
+      id: "com-1",
+      author: "Equipo Técnico · Reciclando Sonrisas",
+      role: "Fundación Reciclando Sonrisas",
+      dateLabel: "18 Dic 2026",
+      content:
+        "Excelente orden en los soportes contables del Hito 1 y muy buena narrativa comunitaria. Sugerimos mantener el registro fotográfico enfocado en las plántulas y el espacio sin exponer rostros de menores.",
+    },
+    {
+      id: "com-2",
+      author: "Camila Mendoza · Colectivo EcoManglar",
+      role: "Micro-fundación",
+      dateLabel: "19 Dic 2026",
+      content:
+        "¡Muchas gracias por el acompañamiento! Ya estamos organizando el listado de asistencia y las fotos de la jornada de siembra para cargar el Hito 2 esta semana.",
+    },
+  ],
 };
 
 export const INITIAL_MICRO_COURSES: MicroCourse[] = [

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   BadgeCheck,
+  Building2,
   FilePlus2,
   FolderKanban,
   GraduationCap,
@@ -17,16 +18,24 @@ import { Footer } from "@/components/Footer";
 import {
   getCourseProgress,
   INITIAL_MICRO_COURSES,
+  INITIAL_MICRO_PROFILE,
   INITIAL_MICRO_PROJECTS,
   MICRO_ORGANIZATION_PROFILE,
+  type CompletedProjectRecord,
   type EvidenceFileItem,
   type MicroCourse,
+  type MicroFoundationProfile,
   type MicroPortalTab,
   type MicroProject,
+  type ProfileComment,
+  type ProfilePhoto,
 } from "@/data/microFundacionMock";
 import { LearningTab } from "./LearningTab";
 import { CreateProposalTab } from "./CreateProposalTab";
 import { MyProjectsTab } from "./MyProjectsTab";
+import { ProfileTab } from "./ProfileTab";
+
+const PROFILE_STORAGE_KEY = "renova_micro_profile_v1";
 
 const TABS: Array<{
   id: MicroPortalTab;
@@ -36,6 +45,7 @@ const TABS: Array<{
   { id: "aprendizaje", label: "Aprendizaje", icon: GraduationCap },
   { id: "propuesta", label: "Crear propuesta", icon: FilePlus2 },
   { id: "proyectos", label: "Mis proyectos", icon: FolderKanban },
+  { id: "perfil", label: "Perfil", icon: Building2 },
 ];
 
 export function MicroFoundationPortal() {
@@ -44,6 +54,71 @@ export function MicroFoundationPortal() {
   const [projects, setProjects] = useState<MicroProject[]>(
     INITIAL_MICRO_PROJECTS,
   );
+  const [profile, setProfile] = useState<MicroFoundationProfile>(
+    INITIAL_MICRO_PROFILE,
+  );
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as MicroFoundationProfile;
+        if (parsed && parsed.name) {
+          setProfile(parsed);
+        }
+      }
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }, []);
+
+  const persistProfile = (
+    updater:
+      | MicroFoundationProfile
+      | ((prev: MicroFoundationProfile) => MicroFoundationProfile),
+  ) => {
+    setProfile((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      try {
+        window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore quota errors
+      }
+      return next;
+    });
+  };
+
+  const handleSaveProfile = (next: MicroFoundationProfile) => {
+    persistProfile(next);
+  };
+
+  const handleAddCompletedProject = (item: CompletedProjectRecord) => {
+    persistProfile((prev) => ({
+      ...prev,
+      completedProjects: [item, ...prev.completedProjects],
+    }));
+  };
+
+  const handleAddComment = (comment: ProfileComment) => {
+    persistProfile((prev) => ({
+      ...prev,
+      comments: [comment, ...prev.comments],
+    }));
+  };
+
+  const handleAddPhoto = (photo: ProfilePhoto) => {
+    persistProfile((prev) => ({
+      ...prev,
+      photos: [photo, ...prev.photos],
+    }));
+  };
+
+  const handleRemovePhoto = (photoId: string) => {
+    persistProfile((prev) => ({
+      ...prev,
+      photos: prev.photos.filter((p) => p.id !== photoId),
+    }));
+  };
 
   const completedCoursesCount = courses.filter(
     (c) => getCourseProgress(c).isCompleted,
@@ -176,8 +251,7 @@ export function MicroFoundationPortal() {
             <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-gutter-md py-1.5 font-label text-label-sm">
               <MapPin className="w-3.5 h-3.5 text-light-secondary" aria-hidden="true" />
               <span>
-                {MICRO_ORGANIZATION_PROFILE.name} ·{" "}
-                {MICRO_ORGANIZATION_PROFILE.territory}
+                {profile.name} · {profile.municipality}
               </span>
             </span>
 
@@ -261,6 +335,20 @@ export function MicroFoundationPortal() {
           <MyProjectsTab
             projects={projects}
             onSubmitEvidence={handleSubmitEvidence}
+          />
+        </div>
+
+        <div role="tabpanel" hidden={activeTab !== "perfil"}>
+          <ProfileTab
+            profile={profile}
+            sealUnlocked={sealUnlocked}
+            completedCoursesCount={completedCoursesCount}
+            activeProjects={projects}
+            onSaveProfile={handleSaveProfile}
+            onAddCompletedProject={handleAddCompletedProject}
+            onAddComment={handleAddComment}
+            onAddPhoto={handleAddPhoto}
+            onRemovePhoto={handleRemovePhoto}
           />
         </div>
       </main>

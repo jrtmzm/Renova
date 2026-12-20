@@ -1,0 +1,21 @@
+services:
+  renova-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: renova-plataforma
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env.local
+        required: false
+      - path: .env
+        required: false
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+    volumes:
+      - ./data:/app/data
+      - ./public/uploads:/app/public/uploads
+    restart: unless-stopped

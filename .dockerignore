@@ -1,0 +1,22 @@
+# Dependencias y builds locales
+node_modules
+.next
+out
+build
+npm-debug.log*
+*.tsbuildinfo
+
+# Control de versiones y entornos locales
+.git
+.gitignore
+.venv
+venv
+.env
+.env.local
+.env.*.local
+
+# Datos locales y bocetos que no se necesitan en la imagen de producción
+data/db.json
+public/uploads/*
+!public/uploads/.gitkeep
+docs/bocetos-stitch

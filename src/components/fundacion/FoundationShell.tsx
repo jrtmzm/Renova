@@ -59,7 +59,7 @@ export function FoundationShell({
       <header className="no-print sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
         <div className="max-w-6xl mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <Link
-            href="/fundacion"
+            href="/"
             className="flex items-center gap-gutter-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded"
           >
             <ReciclandoLogo />
