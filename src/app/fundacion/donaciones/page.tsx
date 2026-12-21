@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Download,
   FileBadge2,
+  KeyRound,
   LockKeyhole,
   Plus,
   Search,
@@ -19,6 +20,8 @@ import {
 } from "lucide-react";
 import { formatCop } from "@/data/fundacionMock";
 import { useFoundationStore } from "@/components/fundacion/FoundationStore";
+import { WalletStatusBar } from "@/components/stellar/WalletStatusBar";
+import { FoundationSecurityBanner } from "@/components/stellar/FoundationSecurityGate";
 import { TrustlessWorkEscrowPanel } from "@/components/stellar/TrustlessWorkEscrowPanel";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
@@ -63,6 +66,12 @@ export default function DonacionesPage() {
   const [sortDir, setSortDir] = useState<SortDirection>("asc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
+
+  const [selectedEscrowCampaignId, setSelectedEscrowCampaignId] = useState(
+    campaigns[0]?.id ?? "",
+  );
+  const selectedEscrowCampaign =
+    campaigns.find((c) => c.id === selectedEscrowCampaignId) ?? campaigns[0];
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [donorLabel, setDonorLabel] = useState("");
@@ -236,7 +245,88 @@ export default function DonacionesPage() {
         </div>
       </section>
 
-      <TrustlessWorkEscrowPanel mode="fundacion" />
+      {/* SECCIÓN 01: Cuenta y seguridad de Fundación (mismo flujo que Pagos) */}
+      <section
+        aria-labelledby="donaciones-seccion-cuenta"
+        className="rounded-xl bg-light-surface border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-light-outline-variant pb-gutter-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-full bg-light-primary-container text-light-primary font-mono text-label-sm font-semibold flex items-center justify-center shrink-0">
+              01
+            </span>
+            <div className="flex flex-col">
+              <h2
+                id="donaciones-seccion-cuenta"
+                className="font-headline text-title-lg text-light-primary"
+              >
+                Cuenta y seguridad de Fundación Reciclando Sonrisas
+              </h2>
+              <p className="font-body text-label-sm text-light-on-surface-variant">
+                Conecta Varial Wallet, activa la cuenta Stellar / USDC y
+                configura la contraseña operativa requerida para consignar y
+                verificar donaciones.
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-light-secondary-container text-light-primary px-3 py-1 font-label text-label-sm">
+            <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Requisitos Trustless Work</span>
+          </span>
+        </div>
+
+        <WalletStatusBar />
+        <FoundationSecurityBanner />
+      </section>
+
+      {/* SECCIÓN 02: Custodia Trustless Work, consignaciones y verificación ($0 COP) */}
+      <section className="flex flex-col gap-gutter-md">
+        <div className="flex flex-wrap items-end justify-between gap-gutter-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-full bg-light-primary-container text-light-primary font-mono text-label-sm font-semibold flex items-center justify-center shrink-0">
+              02
+            </span>
+            <div className="flex flex-col">
+              <h2 className="font-headline text-title-lg text-light-primary">
+                Consignación en custodia y verificación ($0 COP)
+              </h2>
+              <p className="font-body text-label-sm text-light-on-surface-variant">
+                Selecciona el proyecto para desplegar su contrato, probar la
+                conexión con $0 COP o consignar fondos en custodia.
+              </p>
+            </div>
+          </div>
+
+          {campaigns.length > 0 && (
+            <label className="flex items-center gap-2">
+              <span className="font-label text-label-sm text-light-on-surface-variant">
+                Proyecto:
+              </span>
+              <select
+                value={selectedEscrowCampaign?.id ?? ""}
+                onChange={(e) => setSelectedEscrowCampaignId(e.target.value)}
+                className="rounded-full border border-light-outline-variant bg-light-surface px-3.5 py-1.5 font-body text-label-sm text-light-primary focus:border-light-primary focus:outline-none cursor-pointer"
+              >
+                {campaigns.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title} ({c.organization})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+
+        <TrustlessWorkEscrowPanel
+          mode="fundacion"
+          hideAccountHeader
+          defaultTitle={selectedEscrowCampaign?.title}
+          defaultEngagementId={selectedEscrowCampaign?.id.toUpperCase()}
+          defaultGoalCop={selectedEscrowCampaign?.totalGoalCop}
+          recipientOrgCode={selectedEscrowCampaign?.orgCode || "RNV-2026-084"}
+          recipientOrgName={selectedEscrowCampaign?.organization}
+        />
+      </section>
 
       <aside className="rounded-lg bg-light-secondary-container border border-light-primary-container p-gutter-lg flex items-start gap-gutter-md">
         <LockKeyhole

@@ -41,10 +41,10 @@ const COURSES_STORAGE_KEY = "renova_micro_courses_v1";
 const PROJECTS_STORAGE_KEY = "renova_micro_projects_v1";
 
 const VALID_TABS: MicroPortalTab[] = [
+  "perfil",
   "aprendizaje",
   "propuesta",
   "proyectos",
-  "perfil",
 ];
 
 const TABS: Array<{
@@ -52,14 +52,14 @@ const TABS: Array<{
   label: string;
   icon: typeof GraduationCap;
 }> = [
+  { id: "perfil", label: "Perfil", icon: Building2 },
   { id: "aprendizaje", label: "Aprendizaje", icon: GraduationCap },
   { id: "propuesta", label: "Crear propuesta", icon: FilePlus2 },
   { id: "proyectos", label: "Mis proyectos", icon: FolderKanban },
-  { id: "perfil", label: "Perfil", icon: Building2 },
 ];
 
 export function MicroFoundationPortal() {
-  const [activeTab, setActiveTab] = useState<MicroPortalTab>("aprendizaje");
+  const [activeTab, setActiveTab] = useState<MicroPortalTab>("perfil");
   const [courses, setCourses] = useState<MicroCourse[]>(INITIAL_MICRO_COURSES);
   const [projects, setProjects] = useState<MicroProject[]>(
     INITIAL_MICRO_PROJECTS,
@@ -108,7 +108,7 @@ export function MicroFoundationPortal() {
       if (nextTab && VALID_TABS.includes(nextTab)) {
         setActiveTab(nextTab);
       } else {
-        setActiveTab("aprendizaje");
+        setActiveTab("perfil");
       }
     };
     window.addEventListener("popstate", onPopState);

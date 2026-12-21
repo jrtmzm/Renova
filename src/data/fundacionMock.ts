@@ -37,6 +37,8 @@ export interface CampaignMilestone {
   guaranteeContractSentAt?: string;
 }
 
+export type ProjectAccessType = "publico" | "privado";
+
 export interface CampaignProposal {
   id: string;
   /** Unique organization seal code for private 1-to-1 messaging & receipts */
@@ -47,6 +49,10 @@ export interface CampaignProposal {
   totalGoalCop: number;
   status: "por_verificar" | "publicada" | "finalizada";
   summary: string;
+  /** Indicates whether anyone can attend/join or if it is an institutional/private session */
+  accessType?: ProjectAccessType;
+  participationInfo?: string;
+  imageUrl?: string;
   milestones: CampaignMilestone[];
 }
 
@@ -288,6 +294,10 @@ export const INITIAL_CAMPAIGNS: CampaignProposal[] = [
     status: "publicada",
     summary:
       "Producción y siembra comunitaria de 500 plántulas de mangle rojo liderada por 18 familias pescadoras en Puerto Colombia.",
+    accessType: "publico",
+    participationInfo:
+      "Actividad abierta al público: voluntarios y ciudadanos pueden sumarse a las jornadas comunitarias de siembra los sábados de 7:30 a.m. a 11:30 a.m. en el sector La Playa, Puerto Colombia.",
+    imageUrl: "/images/projects/vivero-mangle.jpg",
     milestones: [
       {
         id: "m-eco-1",
@@ -325,6 +335,10 @@ export const INITIAL_CAMPAIGNS: CampaignProposal[] = [
     status: "por_verificar",
     summary:
       "Dotación musical y sistema de audio portátil para brigadas juveniles de danza y recolección de residuos en espacios públicos.",
+    accessType: "publico",
+    participationInfo:
+      "Jornadas comunitarias abiertas al público: vecinos y familias pueden acercarse libremente al parque central durante las jornadas de limpieza y cultura ambiental.",
+    imageUrl: "/images/projects/tambores-sonido.jpg",
     milestones: [
       {
         id: "m-1",
@@ -362,6 +376,10 @@ export const INITIAL_CAMPAIGNS: CampaignProposal[] = [
     status: "por_verificar",
     summary:
       "Adquisición de insumos y herramientas para capacitar a 20 artesanas en transformación de residuos plásticos en piezas utilitarias.",
+    accessType: "privado",
+    participationInfo:
+      "Capacitación cerrada para el grupo de 20 mujeres artesanas inscritas en Tubará. Se comparte información pública del proyecto, avances y evidencias aprobadas.",
+    imageUrl: "/images/projects/cesteria-fibras.jpg",
     milestones: [
       {
         id: "m-6",
@@ -390,6 +408,10 @@ export const INITIAL_CAMPAIGNS: CampaignProposal[] = [
     status: "publicada",
     summary:
       "Instalación de punto limpio comunitario y capacitación en separación en la fuente para 40 familias.",
+    accessType: "publico",
+    participationInfo:
+      "Punto limpio de acceso público permanente: cualquier residente o visitante puede llevar residuos aprovechables separados y participar en los talleres abiertos del barrio.",
+    imageUrl: "/images/projects/estacion-acopio.jpg",
     milestones: [
       {
         id: "m-4",
@@ -421,6 +443,10 @@ export const INITIAL_CAMPAIGNS: CampaignProposal[] = [
     status: "finalizada",
     summary:
       "Construcción de vivero comunitario y siembra de 400 plántulas de mangle con participación de familias pescadoras.",
+    accessType: "publico",
+    participationInfo:
+      "Proyecto comunitario de acceso abierto realizado junto a familias pescadoras en la Ciénaga de Mallorquín.",
+    imageUrl: "/images/projects/vivero-mangle.jpg",
     milestones: [
       {
         id: "m-8",
@@ -449,6 +475,10 @@ export const INITIAL_CAMPAIGNS: CampaignProposal[] = [
     status: "finalizada",
     summary:
       "Instalación de puntos de separación en 3 colegios y capacitación a estudiantes en reciclaje inclusivo.",
+    accessType: "privado",
+    participationInfo:
+      "Programa privado / institucional desarrollado exclusivamente dentro de 3 colegios públicos de Soledad con estudiantes y docentes. Aquí se muestran únicamente los resultados y evidencias verificadas.",
+    imageUrl: "/images/projects/ruta-escolar-reciclaje.jpg",
     milestones: [
       {
         id: "m-10",

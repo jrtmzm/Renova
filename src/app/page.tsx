@@ -4,7 +4,7 @@ import { JourneyTabs } from "@/components/JourneyTabs";
 import { ProjectsShowcaseSection } from "@/components/ProjectsShowcaseSection";
 import { TransparencyTable } from "@/components/TransparencyTable";
 import { Footer } from "@/components/Footer";
-import { INITIAL_CAMPAIGNS } from "@/data/fundacionMock";
+import { INITIAL_CAMPAIGNS, INITIAL_EVIDENCES } from "@/data/fundacionMock";
 import { dbRepository } from "@/lib/storage/repository";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,8 @@ export default async function HomePage() {
         <ProjectsShowcaseSection
           activeCampaign={activeCampaign}
           proposals={INITIAL_CAMPAIGNS}
+          evidences={INITIAL_EVIDENCES}
+          receipts={db.receipts}
         />
         <TransparencyTable entries={db.ledger} />
       </main>
