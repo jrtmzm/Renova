@@ -45,6 +45,8 @@ export async function POST(request: Request) {
   if (parsed.data.requireFoundationAuth) {
     const authCheck = await verifyFoundationPassword(
       parsed.data.foundationPassword,
+      undefined,
+      request.headers.get("cookie"),
     );
     if (!authCheck.ok) {
       const status =

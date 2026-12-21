@@ -12,7 +12,11 @@ export async function POST(request: Request) {
     | (Record<string, unknown> & { foundationPassword?: string })
     | null;
 
-  const authCheck = await verifyFoundationPassword(body?.foundationPassword);
+  const authCheck = await verifyFoundationPassword(
+    body?.foundationPassword,
+    undefined,
+    request.headers.get("cookie"),
+  );
   if (!authCheck.ok) {
     const status =
       authCheck.reason === "locked"

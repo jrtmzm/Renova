@@ -12,12 +12,23 @@ import {
   X,
 } from "lucide-react";
 
+export const FOUNDATION_SECURITY_EVENT = "renova:foundation-security-updated";
+
 export interface SecurityStatusResponse {
   configured: boolean;
   updatedAt: string | null;
   locked: boolean;
   lockedUntil: string | null;
   remainingAttempts: number;
+}
+
+function broadcastSecurityStatus(nextStatus: SecurityStatusResponse) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<SecurityStatusResponse>(FOUNDATION_SECURITY_EVENT, {
+      detail: nextStatus,
+    }),
+  );
 }
 
 interface FoundationSecurityBannerProps {
@@ -46,6 +57,7 @@ export function FoundationSecurityBanner({
       const json = (await res.json()) as SecurityStatusResponse;
       setStatus(json);
       onStatusChange?.(json);
+      broadcastSecurityStatus(json);
     } catch {
       // ignore
     }
@@ -94,6 +106,7 @@ export function FoundationSecurityBanner({
       if (json.status) {
         setStatus(json.status);
         onStatusChange?.(json.status);
+        broadcastSecurityStatus(json.status);
       }
       setCurrentPassword("");
       setNewPassword("");

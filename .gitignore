@@ -3,9 +3,10 @@
 /.pnp
 .pnp.*
 
-# next.js
+# next.js & vercel
 /.next/
 /out/
+/.vercel
 
 # production
 /build
@@ -33,3 +34,4 @@ next-env.d.ts
 /data/*.tmp
 /public/uploads/*
 !/public/uploads/.gitkeep
+.vercel

@@ -5,6 +5,7 @@ import path from "node:path";
 import { promises as fs } from "node:fs";
 import {
   configureFoundationPassword,
+  FOUNDATION_AUTH_COOKIE_NAME,
   getFoundationSecurityStatus,
   validatePasswordStrength,
   verifyFoundationPassword,
@@ -85,5 +86,47 @@ test("foundationAuth enforces brute-force lockout after 5 failed attempts", asyn
     assert.equal(evenCorrectWhileLocked.reason, "locked");
   } finally {
     await fs.rm(path.dirname(file), { recursive: true, force: true });
+  }
+});
+
+test("foundationAuth verifies via signed HttpOnly cookie across isolated serverless containers", async () => {
+  const lambdaAFile = await makeTempSecurityFile();
+  const lambdaBFile = await makeTempSecurityFile();
+  try {
+    const setup = await configureFoundationPassword(
+      "SonrisasCloud2026!",
+      undefined,
+      lambdaAFile,
+    );
+    assert.equal(setup.ok, true);
+    assert.ok(setup.cookieValue);
+    assert.equal(setup.cookieValue!.includes("SonrisasCloud2026!"), false);
+
+    const cookieHeader = `${FOUNDATION_AUTH_COOKIE_NAME}=${encodeURIComponent(setup.cookieValue!)}`;
+
+    // Lambda B has no local file on disk, only the signed cookie
+    const statusB = await getFoundationSecurityStatus(
+      lambdaBFile,
+      cookieHeader,
+    );
+    assert.equal(statusB.configured, true);
+
+    const okB = await verifyFoundationPassword(
+      "SonrisasCloud2026!",
+      lambdaBFile,
+      cookieHeader,
+    );
+    assert.equal(okB.ok, true);
+
+    // Tampered cookie must be rejected
+    const tamperedHeader = `${FOUNDATION_AUTH_COOKIE_NAME}=${encodeURIComponent(setup.cookieValue! + "tamper")}`;
+    const tamperedStatus = await getFoundationSecurityStatus(
+      lambdaBFile,
+      tamperedHeader,
+    );
+    assert.equal(tamperedStatus.configured, false);
+  } finally {
+    await fs.rm(path.dirname(lambdaAFile), { recursive: true, force: true });
+    await fs.rm(path.dirname(lambdaBFile), { recursive: true, force: true });
   }
 });

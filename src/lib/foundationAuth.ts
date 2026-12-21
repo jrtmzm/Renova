@@ -1,4 +1,9 @@
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import {
+  createHmac,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
@@ -6,11 +11,18 @@ import path from "node:path";
  * Server-side operational password protection for Fundación Reciclando Sonrisas.
  *
  * Security design:
- * - Stored exclusively in `data/security.json` (gitignored, never returned by any API).
+ * - Stored in `data/security.json` (gitignored, never returned by any API) and
+ *   mirrored in an HttpOnly HMAC-SHA256-signed cookie (`renova_foundation_op_auth`)
+ *   containing ONLY the salted scrypt hash so Vercel serverless functions across
+ *   separate Lambda containers can always verify the password without plaintext
+ *   ever leaving the server or being readable by client JS.
  * - Uses Node.js `crypto.scryptSync` with a 16-byte random salt and `timingSafeEqual`
  *   so plaintext passwords never exist on disk and timing side-channels are prevented.
  * - Includes brute-force lockout (5 consecutive failed attempts -> 5-minute cooldown).
  */
+
+export const FOUNDATION_AUTH_COOKIE_NAME = "renova_foundation_op_auth";
+const FOUNDATION_AUTH_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 const DEFAULT_SECURITY_PATH = path.join(
   process.env.RENOVA_DATA_DIR ||
@@ -55,6 +67,122 @@ function deriveKey(password: string, saltHex: string): Buffer {
     r: 8,
     p: 1,
   });
+}
+
+function getCookieSigningSecret(): string {
+  return (
+    process.env.FOUNDATION_AUTH_SECRET?.trim() ||
+    process.env.TRUSTLESS_WORK_API_KEY?.trim() ||
+    process.env.GEMINI_API_KEY?.trim() ||
+    "renova-foundation-cookie-signing-key-v1"
+  );
+}
+
+function sealSecurityCookie(record: {
+  passwordHash: string;
+  salt: string;
+  updatedAt: string;
+}): string {
+  const payload = Buffer.from(
+    JSON.stringify({
+      v: 1,
+      h: record.passwordHash,
+      s: record.salt,
+      u: record.updatedAt,
+    }),
+    "utf8",
+  ).toString("base64url");
+  const sig = createHmac("sha256", getCookieSigningSecret())
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+function parseSecurityCookieFromHeader(
+  cookieHeader?: string | null,
+): SecurityRecord | null {
+  if (!cookieHeader) return null;
+  const parts = cookieHeader.split(";");
+  let rawToken: string | null = null;
+  for (const part of parts) {
+    const eqIdx = part.indexOf("=");
+    if (eqIdx === -1) continue;
+    const name = part.slice(0, eqIdx).trim();
+    if (name === FOUNDATION_AUTH_COOKIE_NAME) {
+      rawToken = decodeURIComponent(part.slice(eqIdx + 1).trim());
+      break;
+    }
+  }
+  if (!rawToken) return null;
+
+  const dotIdx = rawToken.indexOf(".");
+  if (dotIdx <= 0) return null;
+  const payload = rawToken.slice(0, dotIdx);
+  const sig = rawToken.slice(dotIdx + 1);
+  if (!payload || !sig) return null;
+
+  const expectedSig = createHmac("sha256", getCookieSigningSecret())
+    .update(payload)
+    .digest("base64url");
+
+  const sigBuf = Buffer.from(sig, "utf8");
+  const expectedBuf = Buffer.from(expectedSig, "utf8");
+  if (
+    sigBuf.length !== expectedBuf.length ||
+    !timingSafeEqual(sigBuf, expectedBuf)
+  ) {
+    return null;
+  }
+
+  try {
+    const decoded = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8"),
+    ) as { v?: number; h?: string; s?: string; u?: string };
+    if (decoded.v !== 1 || !decoded.h || !decoded.s) return null;
+    const updatedAt = decoded.u || new Date().toISOString();
+    return {
+      passwordHash: decoded.h,
+      salt: decoded.s,
+      createdAt: updatedAt,
+      updatedAt,
+      failedAttempts: 0,
+      lockedUntil: null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function getFoundationAuthCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: FOUNDATION_AUTH_COOKIE_MAX_AGE_SECONDS,
+  };
+}
+
+async function resolveActiveRecord(
+  filePath: string,
+  cookieHeader?: string | null,
+): Promise<SecurityRecord | null> {
+  const diskRecord = await readRecord(filePath);
+  const cookieRecord = parseSecurityCookieFromHeader(cookieHeader);
+
+  if (diskRecord && cookieRecord) {
+    if (
+      diskRecord.passwordHash === cookieRecord.passwordHash &&
+      diskRecord.salt === cookieRecord.salt
+    ) {
+      return diskRecord;
+    }
+    const diskTime = new Date(diskRecord.updatedAt).getTime() || 0;
+    const cookieTime = new Date(cookieRecord.updatedAt).getTime() || 0;
+    return cookieTime > diskTime ? cookieRecord : diskRecord;
+  }
+
+  return diskRecord ?? cookieRecord;
 }
 
 export function validatePasswordStrength(password: string): string | null {
@@ -110,8 +238,9 @@ function isLocked(record: SecurityRecord): boolean {
 
 export async function getFoundationSecurityStatus(
   filePath = DEFAULT_SECURITY_PATH,
+  cookieHeader?: string | null,
 ): Promise<FoundationSecurityStatus> {
-  const record = await readRecord(filePath);
+  const record = await resolveActiveRecord(filePath, cookieHeader);
   if (!record) {
     const hasEnvPassword =
       filePath === DEFAULT_SECURITY_PATH &&
@@ -139,32 +268,42 @@ export async function configureFoundationPassword(
   newPassword: string,
   currentPassword?: string,
   filePath = DEFAULT_SECURITY_PATH,
-): Promise<{ ok: boolean; message: string; status: FoundationSecurityStatus }> {
+  cookieHeader?: string | null,
+): Promise<{
+  ok: boolean;
+  message: string;
+  status: FoundationSecurityStatus;
+  cookieValue?: string;
+}> {
   const strengthError = validatePasswordStrength(newPassword);
   if (strengthError) {
     return {
       ok: false,
       message: strengthError,
-      status: await getFoundationSecurityStatus(filePath),
+      status: await getFoundationSecurityStatus(filePath, cookieHeader),
     };
   }
 
-  const existing = await readRecord(filePath);
+  const existing = await resolveActiveRecord(filePath, cookieHeader);
   if (existing) {
     if (!currentPassword) {
       return {
         ok: false,
         message:
           "Ya existe una contraseña operativa configurada. Ingresa la contraseña actual para cambiarla.",
-        status: await getFoundationSecurityStatus(filePath),
+        status: await getFoundationSecurityStatus(filePath, cookieHeader),
       };
     }
-    const check = await verifyFoundationPassword(currentPassword, filePath);
+    const check = await verifyFoundationPassword(
+      currentPassword,
+      filePath,
+      cookieHeader,
+    );
     if (!check.ok) {
       return {
         ok: false,
         message: check.message,
-        status: await getFoundationSecurityStatus(filePath),
+        status: await getFoundationSecurityStatus(filePath, cookieHeader),
       };
     }
   }
@@ -172,33 +311,40 @@ export async function configureFoundationPassword(
   const salt = randomBytes(16).toString("hex");
   const derived = deriveKey(newPassword, salt).toString("hex");
   const now = new Date().toISOString();
+  const nextRecord: SecurityRecord = {
+    passwordHash: derived,
+    salt,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+    failedAttempts: 0,
+    lockedUntil: null,
+  };
 
-  await writeRecord(
-    {
-      passwordHash: derived,
-      salt,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-      failedAttempts: 0,
-      lockedUntil: null,
-    },
-    filePath,
-  );
+  try {
+    await writeRecord(nextRecord, filePath);
+  } catch {
+    // On read-only/serverless environments, the signed HttpOnly cookie still persists the hash.
+  }
+
+  const cookieValue = sealSecurityCookie(nextRecord);
+  const nextCookieHeader = `${FOUNDATION_AUTH_COOKIE_NAME}=${encodeURIComponent(cookieValue)}`;
 
   return {
     ok: true,
     message: existing
       ? "Contraseña operativa de consignaciones actualizada correctamente."
       : "Contraseña operativa de consignaciones creada y cifrada en el servidor.",
-    status: await getFoundationSecurityStatus(filePath),
+    status: await getFoundationSecurityStatus(filePath, nextCookieHeader),
+    cookieValue,
   };
 }
 
 export async function verifyFoundationPassword(
   candidatePassword: string | undefined,
   filePath = DEFAULT_SECURITY_PATH,
+  cookieHeader?: string | null,
 ): Promise<VerifyPasswordResult> {
-  const record = await readRecord(filePath);
+  const record = await resolveActiveRecord(filePath, cookieHeader);
   if (!record) {
     const envPassword =
       filePath === DEFAULT_SECURITY_PATH
@@ -280,14 +426,18 @@ export async function verifyFoundationPassword(
       nextFailed >= MAX_FAILED_ATTEMPTS
         ? new Date(Date.now() + LOCKOUT_DURATION_MS).toISOString()
         : null;
-    await writeRecord(
-      {
-        ...record,
-        failedAttempts: nextFailed >= MAX_FAILED_ATTEMPTS ? 0 : nextFailed,
-        lockedUntil,
-      },
-      filePath,
-    );
+    try {
+      await writeRecord(
+        {
+          ...record,
+          failedAttempts: nextFailed >= MAX_FAILED_ATTEMPTS ? 0 : nextFailed,
+          lockedUntil,
+        },
+        filePath,
+      );
+    } catch {
+      // ignore on read-only serverless fs
+    }
 
     const remaining = Math.max(0, MAX_FAILED_ATTEMPTS - nextFailed);
     return {
@@ -302,14 +452,18 @@ export async function verifyFoundationPassword(
   }
 
   if (record.failedAttempts > 0 || record.lockedUntil) {
-    await writeRecord(
-      {
-        ...record,
-        failedAttempts: 0,
-        lockedUntil: null,
-      },
-      filePath,
-    );
+    try {
+      await writeRecord(
+        {
+          ...record,
+          failedAttempts: 0,
+          lockedUntil: null,
+        },
+        filePath,
+      );
+    } catch {
+      // ignore on read-only serverless fs
+    }
   }
 
   return {

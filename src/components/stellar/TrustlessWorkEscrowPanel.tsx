@@ -19,6 +19,7 @@ import {
 import { useStellarWallet } from "./StellarWalletProvider";
 import { WalletStatusBar } from "./WalletStatusBar";
 import {
+  FOUNDATION_SECURITY_EVENT,
   FoundationPasswordConfirmModal,
   FoundationSecurityBanner,
   type SecurityStatusResponse,
@@ -330,13 +331,31 @@ export function TrustlessWorkEscrowPanel({
     };
   }, [fetchOnChainEscrow, defaultReceiverAddress, mode]);
 
+  // Escuchar cambios de contraseña operativa desde cualquier FoundationSecurityBanner de la página
+  useEffect(() => {
+    if (mode !== "fundacion" || typeof window === "undefined") return;
+    const handleSecurityUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<SecurityStatusResponse>).detail;
+      if (detail) {
+        setSecurityStatus(detail);
+      }
+    };
+    window.addEventListener(FOUNDATION_SECURITY_EVENT, handleSecurityUpdated);
+    return () => {
+      window.removeEventListener(
+        FOUNDATION_SECURITY_EVENT,
+        handleSecurityUpdated,
+      );
+    };
+  }, [mode]);
+
   const receiverIsSecret = isStellarSecretKey(receiverAddress);
   const receiverMissingUsdc =
     Boolean(receiverCheck) && !receiverCheck!.hasUsdcTrustline;
   const receiverIsConnectedWallet =
     Boolean(address) && effectiveReceiver === address;
 
-  const requestProtectedAction = (action: PendingProtectedAction) => {
+  const requestProtectedAction = async (action: PendingProtectedAction) => {
     setStatusMessage(null);
     if (!address) {
       setStatusMessage({
@@ -364,12 +383,28 @@ export function TrustlessWorkEscrowPanel({
       });
       return;
     }
-    if (mode === "fundacion" && securityStatus && !securityStatus.configured) {
-      setStatusMessage({
-        kind: "err",
-        text: "Primero debes crear la contraseña operativa de Fundación en la sección de Cuenta antes de autorizar transacciones.",
-      });
-      return;
+    if (mode === "fundacion") {
+      let currentStatus = securityStatus;
+      if (!currentStatus?.configured) {
+        try {
+          const secRes = await fetch("/api/fundacion/security", {
+            cache: "no-store",
+          });
+          if (secRes.ok) {
+            currentStatus = (await secRes.json()) as SecurityStatusResponse;
+            setSecurityStatus(currentStatus);
+          }
+        } catch {
+          // keep currentStatus
+        }
+      }
+      if (currentStatus && !currentStatus.configured) {
+        setStatusMessage({
+          kind: "err",
+          text: "Primero debes crear la contraseña operativa de Fundación en la sección de Cuenta antes de autorizar transacciones.",
+        });
+        return;
+      }
     }
     setAuthModalError(null);
     setPendingAction(action);

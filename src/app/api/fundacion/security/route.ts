@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   configureFoundationPassword,
+  FOUNDATION_AUTH_COOKIE_NAME,
+  getFoundationAuthCookieOptions,
   getFoundationSecurityStatus,
   verifyFoundationPassword,
 } from "@/lib/foundationAuth";
@@ -20,12 +22,14 @@ const SecurityActionSchema = z.discriminatedUnion("mode", [
   }),
 ]);
 
-export async function GET() {
-  const status = await getFoundationSecurityStatus();
+export async function GET(request: Request) {
+  const cookieHeader = request.headers.get("cookie");
+  const status = await getFoundationSecurityStatus(undefined, cookieHeader);
   return NextResponse.json(status);
 }
 
 export async function POST(request: Request) {
+  const cookieHeader = request.headers.get("cookie");
   const body = await request.json().catch(() => null);
   const parsed = SecurityActionSchema.safeParse(body);
 
@@ -40,15 +44,29 @@ export async function POST(request: Request) {
     const res = await configureFoundationPassword(
       parsed.data.newPassword,
       parsed.data.currentPassword,
+      undefined,
+      cookieHeader,
     );
-    return NextResponse.json(
+    const response = NextResponse.json(
       { ok: res.ok, message: res.message, status: res.status },
       { status: res.ok ? 200 : 400 },
     );
+    if (res.ok && res.cookieValue) {
+      response.cookies.set(
+        FOUNDATION_AUTH_COOKIE_NAME,
+        res.cookieValue,
+        getFoundationAuthCookieOptions(),
+      );
+    }
+    return response;
   }
 
-  const check = await verifyFoundationPassword(parsed.data.password);
-  const status = await getFoundationSecurityStatus();
+  const check = await verifyFoundationPassword(
+    parsed.data.password,
+    undefined,
+    cookieHeader,
+  );
+  const status = await getFoundationSecurityStatus(undefined, cookieHeader);
   const httpStatus = check.ok
     ? 200
     : check.reason === "locked"
