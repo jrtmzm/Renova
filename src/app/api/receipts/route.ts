@@ -12,11 +12,19 @@ export async function GET(request: Request) {
   const orgCode = searchParams.get("orgCode")?.trim() || "";
   const projectCode = searchParams.get("projectCode")?.trim() || "";
   const contractId = searchParams.get("contractId")?.trim() || "";
+  const receiverAddress = searchParams.get("receiverAddress")?.trim() || "";
 
   const db = await dbRepository.read();
 
   const receipts = db.receipts.filter((r) => {
     if (contractId && r.contractId !== contractId) {
+      return false;
+    }
+    if (
+      receiverAddress &&
+      r.receiverAddress !== receiverAddress &&
+      r.signerAddress !== receiverAddress
+    ) {
       return false;
     }
     if (orgCode && projectCode) {

@@ -4,6 +4,7 @@ import { dbRepository } from "@/lib/storage/repository";
 import { copToUsdc, formatCop, isStellarSecretKey } from "@/lib/privacy";
 import {
   shortenStellarKey,
+  SOROBAN_CONTRACT_ID_REGEX,
   STELLAR_TESTNET_HORIZON_URL,
   TrustlessWorkApiError,
   trustlessWorkFetch,
@@ -187,8 +188,12 @@ export async function POST(request: Request) {
       });
     }
 
-    const contractId =
+    const rawContractId =
       result.contractId || parsed.data.syncMeta?.contractId || undefined;
+    const contractId =
+      rawContractId && SOROBAN_CONTRACT_ID_REGEX.test(rawContractId.trim())
+        ? rawContractId.trim()
+        : undefined;
     const txHash = result.txHash || result.hash || undefined;
 
     let createdReceipt: EscrowReceipt | undefined;
@@ -309,6 +314,12 @@ export async function POST(request: Request) {
         const nowIso = new Date().toISOString();
         const receiptId = `rcp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
+        const existingValidContract =
+          campaign?.escrowContractId &&
+          SOROBAN_CONTRACT_ID_REGEX.test(campaign.escrowContractId)
+            ? campaign.escrowContractId
+            : "";
+
         const receipt: EscrowReceipt = {
           id: receiptId,
           action: receiptAction,
@@ -317,7 +328,7 @@ export async function POST(request: Request) {
           projectTitle,
           recipientOrgCode,
           recipientOrgName,
-          contractId: contractId || campaign?.escrowContractId || "TESTNET",
+          contractId: contractId || existingValidContract,
           ...(txHash ? { txHash } : {}),
           ...(msIdx !== undefined ? { milestoneIndex: msIdx } : {}),
           ...(milestoneTitle ? { milestoneTitle } : {}),

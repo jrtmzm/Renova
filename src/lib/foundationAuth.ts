@@ -12,7 +12,13 @@ import path from "node:path";
  * - Includes brute-force lockout (5 consecutive failed attempts -> 5-minute cooldown).
  */
 
-const DEFAULT_SECURITY_PATH = path.join(process.cwd(), "data", "security.json");
+const DEFAULT_SECURITY_PATH = path.join(
+  process.env.RENOVA_DATA_DIR ||
+    (process.env.VERCEL
+      ? path.join("/tmp", "renova-data")
+      : path.join(process.cwd(), "data")),
+  "security.json",
+);
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 5 * 60 * 1000;
 const MIN_PASSWORD_LENGTH = 8;
@@ -107,8 +113,11 @@ export async function getFoundationSecurityStatus(
 ): Promise<FoundationSecurityStatus> {
   const record = await readRecord(filePath);
   if (!record) {
+    const hasEnvPassword =
+      filePath === DEFAULT_SECURITY_PATH &&
+      Boolean(process.env.FOUNDATION_OPERATIONAL_PASSWORD?.trim());
     return {
-      configured: false,
+      configured: hasEnvPassword,
       updatedAt: null,
       locked: false,
       lockedUntil: null,
@@ -191,6 +200,40 @@ export async function verifyFoundationPassword(
 ): Promise<VerifyPasswordResult> {
   const record = await readRecord(filePath);
   if (!record) {
+    const envPassword =
+      filePath === DEFAULT_SECURITY_PATH
+        ? process.env.FOUNDATION_OPERATIONAL_PASSWORD?.trim()
+        : undefined;
+    if (envPassword) {
+      if (!candidatePassword || !candidatePassword.trim()) {
+        return {
+          ok: false,
+          reason: "empty",
+          message:
+            "Ingresa la contraseña operativa de Fundación para autorizar esta transacción.",
+          remainingAttempts: MAX_FAILED_ATTEMPTS,
+        };
+      }
+      const envSalt = "renova-env-static-salt-v1";
+      const expectedEnv = scryptSync(envPassword, envSalt, 64);
+      const actualEnv = scryptSync(candidatePassword, envSalt, 64);
+      const matchesEnv =
+        expectedEnv.length === actualEnv.length &&
+        timingSafeEqual(expectedEnv, actualEnv);
+      return matchesEnv
+        ? {
+            ok: true,
+            message: "Autorización de Fundación verificada.",
+            remainingAttempts: MAX_FAILED_ATTEMPTS,
+          }
+        : {
+            ok: false,
+            reason: "invalid",
+            message: "Contraseña operativa incorrecta.",
+            remainingAttempts: MAX_FAILED_ATTEMPTS,
+          };
+    }
+
     return {
       ok: false,
       reason: "not_configured",

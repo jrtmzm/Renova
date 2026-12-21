@@ -482,7 +482,9 @@ export function ProjectsShowcaseSection({
           projectCode: modalProject.id.toUpperCase(),
           recipientOrgCode: modalProject.sealCode.replace(/^#/, ""),
           recipientOrgName: modalProject.organization,
-          contractId: modalProject.escrowContractId || "STELLAR-CHECK",
+          ...(modalProject.escrowContractId
+            ? { contractId: modalProject.escrowContractId }
+            : {}),
           title: modalProject.title,
           amountUsdc: 0,
           amountCop: 0,

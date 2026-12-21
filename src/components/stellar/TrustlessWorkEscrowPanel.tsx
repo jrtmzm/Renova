@@ -28,6 +28,7 @@ import { HumanReadableReceiptModal } from "./HumanReadableReceiptModal";
 import type { EscrowReceipt } from "@/lib/types";
 import {
   shortenStellarKey,
+  SOROBAN_CONTRACT_ID_REGEX,
   STELLAR_PUBLIC_KEY_REGEX,
   stellarExpertContractUrl,
   stellarExpertTxUrl,
@@ -125,6 +126,7 @@ export function TrustlessWorkEscrowPanel({
   const [securityStatus, setSecurityStatus] =
     useState<SecurityStatusResponse | null>(null);
   const [contractId, setContractId] = useState("");
+  const [availableContracts, setAvailableContracts] = useState<string[]>([]);
   const [onChainEscrow, setOnChainEscrow] = useState<OnChainEscrow | null>(
     null,
   );
@@ -234,7 +236,16 @@ export function TrustlessWorkEscrowPanel({
   const fetchOnChainEscrow = useCallback(async (targetId: string) => {
     const clean = targetId.trim();
     if (!clean) return;
+    if (!SOROBAN_CONTRACT_ID_REGEX.test(clean)) {
+      setOnChainEscrow(null);
+      setStatusMessage({
+        kind: "err",
+        text: "El código ingresado no es un Contract ID válido de Soroban (debe tener 56 caracteres e iniciar por C). Despliega un contrato arriba o selecciona uno existente.",
+      });
+      return;
+    }
     setLoadingEscrow(true);
+    setStatusMessage(null);
     try {
       const res = await fetch(
         `/api/trustless-work/escrow?contractId=${encodeURIComponent(clean)}`,
@@ -288,14 +299,21 @@ export function TrustlessWorkEscrowPanel({
         const json = (await escrowRes.json()) as {
           configured?: boolean;
           activeContractId?: string | null;
+          availableContracts?: string[];
           activeReceivingWallet?: string | null;
         };
         if (!active) return;
         setApiConfigured(Boolean(json.configured));
+        if (Array.isArray(json.availableContracts)) {
+          setAvailableContracts(json.availableContracts);
+        }
         if (json.activeReceivingWallet && !defaultReceiverAddress) {
           setReceiverAddress((prev) => prev || json.activeReceivingWallet || "");
         }
-        if (json.activeContractId) {
+        if (
+          json.activeContractId &&
+          SOROBAN_CONTRACT_ID_REGEX.test(json.activeContractId)
+        ) {
           setContractId(json.activeContractId);
           void fetchOnChainEscrow(json.activeContractId);
         }
@@ -394,6 +412,9 @@ export function TrustlessWorkEscrowPanel({
       }
 
       setPendingAction(null);
+      const validContract = SOROBAN_CONTRACT_ID_REGEX.test(contractId.trim())
+        ? contractId.trim()
+        : undefined;
       const tx = await signAndSendXdr(json.unsignedTransaction, {
         action: "verify",
         projectCode: deployEngagementId.trim() || "RENOVA-CAMP-001",
@@ -402,7 +423,7 @@ export function TrustlessWorkEscrowPanel({
         title: deployTitle.trim(),
         amountUsdc: 0,
         amountCop: 0,
-        contractId: contractId.trim() || "STELLAR-CHECK",
+        ...(validContract ? { contractId: validContract } : {}),
         receiverAddress: effectiveReceiver || address,
         signerAddress: address,
         authorizedByPassword: mode === "fundacion",
@@ -1336,13 +1357,13 @@ export function TrustlessWorkEscrowPanel({
           <div className="flex flex-wrap items-end justify-between gap-gutter-sm">
             <label className="flex-1 min-w-[260px] flex flex-col gap-1">
               <span className="font-label text-label-sm text-light-on-surface-variant">
-                Contract ID del Escrow (`C...`)
+                Contract ID del Escrow (56 caracteres iniciando por C)
               </span>
               <input
                 type="text"
                 value={contractId}
                 onChange={(e) => setContractId(e.target.value)}
-                placeholder="Pega un Contract ID (C...) o despliega uno arriba"
+                placeholder="Pega un Contract ID (C...) o selecciona uno disponible abajo"
                 className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-mono text-label-sm"
               />
             </label>
@@ -1360,6 +1381,31 @@ export function TrustlessWorkEscrowPanel({
               <span>Verificar estado</span>
             </button>
           </div>
+
+          {availableContracts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-label text-[12px] text-light-on-surface-variant">
+                Contratos desplegados disponibles:
+              </span>
+              {availableContracts.map((cid) => (
+                <button
+                  key={cid}
+                  type="button"
+                  onClick={() => {
+                    setContractId(cid);
+                    void fetchOnChainEscrow(cid);
+                  }}
+                  className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] border cursor-pointer transition-colors ${
+                    contractId.trim() === cid
+                      ? "bg-light-primary text-light-on-primary border-light-primary"
+                      : "bg-light-surface border-light-outline-variant text-light-primary hover:bg-light-secondary-container"
+                  }`}
+                >
+                  {shortenStellarKey(cid, 5, 5)}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Fondeo en USDC (Fundación) */}
           {mode === "fundacion" && contractId.trim() && (
@@ -1547,17 +1593,18 @@ export function TrustlessWorkEscrowPanel({
           title={
             mode === "fundacion"
               ? "Comprobantes de pagos y operaciones"
-              : "Comprobantes de pagos recibidos"
+              : "Comprobantes oficiales de pagos recibidos"
           }
           subtitle={
             mode === "fundacion"
-              ? "Cada despliegue, consignación y liberación genera un comprobante oficial que también se comparte automáticamente con la micro-fundación."
-              : "Consulta, verifica en Stellar Expert e imprime los comprobantes oficiales emitidos cuando Fundación Reciclando Sonrisas consigna o libera un hito."
+              ? "Cada despliegue, consignación y liberación genera un comprobante oficial imprimible en PDF que también se comparte automáticamente con la micro-fundación."
+              : "Ingresa tu Sello RENOVA, tu Contract ID (C...) o tu cuenta receptora Stellar (G...) para consultar, ver el documento sencillo e imprimir en PDF los comprobantes de tus pagos."
           }
           orgCode={mode === "microfundacion" ? recipientOrgCode : undefined}
           projectCode={
             mode === "microfundacion" ? defaultEngagementId : undefined
           }
+          allowLookup={mode === "microfundacion"}
           refreshKey={receiptRefreshKey}
         />
       )}

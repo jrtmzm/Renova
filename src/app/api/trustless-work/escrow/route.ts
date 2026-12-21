@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   fetchHorizonTestnetAccount,
   getTrustlessWorkConfig,
+  SOROBAN_CONTRACT_ID_REGEX,
   SorobanContractIdSchema,
   StellarPublicKeySchema,
   TrustlessWorkApiError,
@@ -71,7 +72,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ escrows: data });
     }
 
-    // 4. Estado general de la configuración + contrato activo guardado en db.json
+    // 4. Estado general de la configuración + contrato activo válido (56 chars iniciando por C)
     const db = await dbRepository.read();
     const activeCampaign = db.campaigns[0];
     const linkedOrg = activeCampaign
@@ -81,12 +82,30 @@ export async function GET(request: Request) {
       .reverse()
       .find((o) => Boolean(o.stellarPublicKey));
 
+    const validReceiptContracts = Array.from(
+      new Set(
+        db.receipts
+          .map((r) => r.contractId?.trim() || "")
+          .filter((id) => SOROBAN_CONTRACT_ID_REGEX.test(id)),
+      ),
+    );
+
+    const campaignContractValid =
+      activeCampaign?.escrowContractId &&
+      SOROBAN_CONTRACT_ID_REGEX.test(activeCampaign.escrowContractId)
+        ? activeCampaign.escrowContractId
+        : null;
+
+    const activeContractId =
+      campaignContractValid || validReceiptContracts[0] || null;
+
     return NextResponse.json({
       configured: Boolean(apiKey),
       network: "TESTNET",
       baseUrl,
       usdcTrustline: USDC_TESTNET_TRUSTLINE,
-      activeContractId: activeCampaign?.escrowContractId || null,
+      activeContractId,
+      availableContracts: validReceiptContracts.slice(0, 8),
       activeReceivingWallet:
         activeCampaign?.receivingWalletAddress ||
         linkedOrg?.stellarPublicKey ||

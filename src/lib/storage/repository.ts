@@ -16,7 +16,11 @@ export interface DataRepository {
   update<T>(fn: (db: AppDatabase) => T | Promise<T>): Promise<T>;
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR =
+  process.env.RENOVA_DATA_DIR ||
+  (process.env.VERCEL
+    ? path.join("/tmp", "renova-data")
+    : path.join(process.cwd(), "data"));
 const DB_PATH = path.join(DATA_DIR, "db.json");
 
 let writeQueue: Promise<unknown> = Promise.resolve();
@@ -38,7 +42,11 @@ class LocalJsonRepository implements DataRepository {
       };
     } catch {
       const seeded = createSeedDatabase();
-      await this.write(seeded);
+      try {
+        await this.write(seeded);
+      } catch {
+        // Fallback safely in read-only serverless environments
+      }
       return seeded;
     }
   }
