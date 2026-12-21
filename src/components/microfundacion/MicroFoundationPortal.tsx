@@ -320,9 +320,10 @@ export function MicroFoundationPortal() {
 
   return (
     <>
-      <header className="no-print sticky top-0 z-30 bg-light-surface/88 backdrop-blur-md border-b border-light-outline-variant shadow-xs">
+      <header className="no-print sticky top-0 z-30 bg-light-surface/94 backdrop-blur-md border-b border-light-outline-variant shadow-[0_6px_24px_-14px_rgba(29,78,53,0.16)]">
+        <div className="h-1 w-full eco-ribbon" aria-hidden="true" />
         {/* Nivel 1: Marca + estado Sello compacto + volver a vista pública */}
-        <div className="max-w-6xl mx-auto px-gutter-md sm:px-page-margin h-[62px] flex items-center justify-between gap-gutter-sm sm:gap-gutter-md">
+        <div className="max-w-6xl mx-auto px-gutter-md sm:px-page-margin h-[66px] flex items-center justify-between gap-gutter-sm sm:gap-gutter-md">
           <Link
             href="/"
             className="flex items-center gap-gutter-sm shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
@@ -383,7 +384,7 @@ export function MicroFoundationPortal() {
             <Link
               href="/"
               aria-label="Volver a la vista pública"
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-light-outline bg-light-surface/70 text-light-primary px-3 sm:px-gutter-md font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="eco-btn-secondary inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 sm:px-gutter-md font-label text-label-sm sm:text-label-lg whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">Vista pública</span>
@@ -442,7 +443,7 @@ export function MicroFoundationPortal() {
         </nav>
       </header>
 
-      <main id="main-content" className="flex-1 bg-light-surface">
+      <main id="main-content" className="flex-1 bg-transparent">
         <div
           id="micro-panel-aprendizaje"
           role="tabpanel"

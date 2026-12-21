@@ -134,8 +134,9 @@ export function TransparencyTable({ entries }: { entries: LedgerMovement[] }) {
       {/* Encabezado */}
       <div className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl">
         <div className="flex flex-col gap-gutter-xs max-w-2xl">
-          <span className="font-label text-label-lg text-light-secondary">
-            Rendición de cuentas verificable
+          <span className="eco-badge-smile inline-flex items-center gap-1.5 self-start rounded-full px-3.5 py-1 font-label text-label-sm">
+            <ShieldCheck className="w-3.5 h-3.5 text-botanical-emerald" aria-hidden="true" />
+            <span>Rendición de cuentas verificable</span>
           </span>
           <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary text-balance">
             Registro público de transparencia
@@ -145,19 +146,25 @@ export function TransparencyTable({ entries }: { entries: LedgerMovement[] }) {
             liberación por hitos aprobados, sin exponer datos personales.
           </p>
         </div>
-        <span className="inline-flex items-center gap-gutter-xs font-mono text-mono-md text-light-primary bg-light-surface-container-high px-gutter-md py-gutter-xs rounded-full">
-          <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <span className="inline-flex items-center gap-gutter-xs font-mono text-mono-md text-light-primary bg-light-surface border border-leaf-sage/60 px-gutter-md py-1.5 rounded-full shadow-xs">
+          <ShieldCheck className="w-4 h-4 text-botanical-emerald shrink-0" aria-hidden="true" />
           <span>Auditoría abierta</span>
         </span>
       </div>
 
       {/* KPIs + barra segmentada */}
-      <div className="rounded-xl bg-light-surface border border-light-outline-variant p-gutter-lg mb-gutter-lg flex flex-col gap-gutter-lg">
+      <div className="eco-card rounded-[24px] p-gutter-lg mb-gutter-lg flex flex-col gap-gutter-lg">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-          <div className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-1">
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              Aportes en custodia
-            </span>
+          <div className="relative overflow-hidden rounded-2xl bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-1.5">
+            <div aria-hidden="true" className="absolute top-0 left-0 right-0 h-1 bg-botanical-emerald" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label text-label-sm text-light-on-surface-variant">
+                Aportes en custodia
+              </span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-light-secondary-container text-botanical-emerald">
+                <Vault className="w-4 h-4" aria-hidden="true" />
+              </span>
+            </div>
             <span className="font-headline text-headline-md text-light-on-surface tabular-nums">
               {formatCop(summary.escrow)} COP
             </span>
@@ -167,10 +174,16 @@ export function TransparencyTable({ entries }: { entries: LedgerMovement[] }) {
             </span>
           </div>
 
-          <div className="rounded-lg bg-light-primary-container/55 border border-light-primary/25 p-gutter-md flex flex-col gap-1">
-            <span className="font-label text-label-sm text-light-on-primary-container">
-              Liberado por hitos
-            </span>
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#e8f6ec] to-[#d3ecd8]/80 border border-leaf-sage/60 p-gutter-md flex flex-col gap-1.5">
+            <div aria-hidden="true" className="absolute top-0 left-0 right-0 h-1 bg-light-primary" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label text-label-sm text-light-on-primary-container">
+                Liberado por hitos
+              </span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-light-surface text-light-primary shadow-xs">
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+              </span>
+            </div>
             <span className="font-headline text-headline-md text-light-primary tabular-nums">
               {formatCop(summary.released)} COP
             </span>
@@ -180,10 +193,16 @@ export function TransparencyTable({ entries }: { entries: LedgerMovement[] }) {
             </span>
           </div>
 
-          <div className="rounded-lg bg-light-surface-container border border-light-outline-variant p-gutter-md flex flex-col gap-1">
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              En revisión técnica
-            </span>
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#fff4e6]/75 to-[#f6f5e8] border border-warm-smile/60 p-gutter-md flex flex-col gap-1.5">
+            <div aria-hidden="true" className="absolute top-0 left-0 right-0 h-1 bg-warm-smile" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label text-label-sm text-light-on-surface-variant">
+                En revisión técnica
+              </span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-light-surface text-light-primary shadow-xs">
+                <Clock className="w-4 h-4" aria-hidden="true" />
+              </span>
+            </div>
             <span className="font-headline text-headline-md text-light-on-surface tabular-nums">
               {formatCop(summary.reviewing)} COP
             </span>
@@ -281,7 +300,7 @@ export function TransparencyTable({ entries }: { entries: LedgerMovement[] }) {
       </div>
 
       {/* Línea de tiempo verificable */}
-      <div className="rounded-xl border border-light-outline-variant bg-light-surface overflow-hidden">
+      <div className="eco-card rounded-[24px] overflow-hidden">
         {filteredEntries.length === 0 ? (
           <div className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-light-on-surface-variant">
             No hay movimientos registrados con este filtro.

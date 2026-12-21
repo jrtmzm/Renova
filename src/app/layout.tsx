@@ -18,7 +18,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="scroll-smooth motion-reduce:scroll-auto overflow-x-hidden">
+    <html
+      lang="es"
+      className="scroll-smooth motion-reduce:scroll-auto overflow-x-hidden"
+    >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -28,7 +31,7 @@ export default function RootLayout({
         />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&display=swap"
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Instrument+Sans:wght@500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
       </head>

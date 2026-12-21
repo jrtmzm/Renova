@@ -11,39 +11,47 @@
 }
 
 @theme inline {
+  /* Paleta ecológica inspirada en Fundación Reciclando Sonrisas (reciclandosonrisas.com) */
   --color-forest-green: #1d4e35;
+  --color-botanical-emerald: #2b6b53;
+  --color-leaf-sage: #8cb87e;
   --color-mint-emerald: #5dc092;
-  --color-sage-pill: #bfe3d2;
-  --color-warm-cream: #f6f4df;
+  --color-sage-pill: #cde8d5;
+  --color-warm-cream: #f6f5e8;
+  --color-warm-smile: #ffbc7d;
+  --color-warm-smile-soft: #fff4e6;
+  --color-eco-charcoal: #1d1e1b;
+
+  /* Tokens semánticos de interfaz (contraste WCAG AA/AAA verificado) */
   --color-light-primary: #1d4e35;
   --color-light-on-primary: #ffffff;
-  --color-light-primary-container: #bfe3d2;
-  --color-light-on-primary-container: #0f1f18;
-  --color-light-secondary: #006c49;
+  --color-light-primary-container: #d3ecd8;
+  --color-light-on-primary-container: #0f2419;
+  --color-light-secondary: #2b6b53;
   --color-light-on-secondary: #ffffff;
-  --color-light-secondary-container: #e5f8ed;
-  --color-light-on-secondary-container: #0f1f18;
-  --color-light-tertiary: #2a6a4b;
+  --color-light-secondary-container: #e8f6ec;
+  --color-light-on-secondary-container: #10261b;
+  --color-light-tertiary: #4e7d45;
   --color-light-on-tertiary: #ffffff;
   --color-light-error: #ba1a1a;
   --color-light-on-error: #ffffff;
   --color-light-error-container: #ffdad6;
   --color-light-on-error-container: #93000a;
-  --color-light-background: #ffffff;
-  --color-light-on-background: #0f1f18;
+  --color-light-background: #fcfcf7;
+  --color-light-on-background: #14221a;
   --color-light-surface: #ffffff;
   --color-light-surface-container-lowest: #ffffff;
-  --color-light-surface-container-low: #fdfcf8;
-  --color-light-surface-container: #f6f4df;
-  --color-light-surface-container-high: #e5f8ed;
-  --color-light-on-surface: #0f1f18;
-  --color-light-on-surface-variant: #3a4a42;
-  --color-light-outline: #717972;
-  --color-light-outline-variant: #c0c9c1;
+  --color-light-surface-container-low: #fafaf3;
+  --color-light-surface-container: #f4f4e6;
+  --color-light-surface-container-high: #e6f4ea;
+  --color-light-on-surface: #14221a;
+  --color-light-on-surface-variant: #3b4f44;
+  --color-light-outline: #6c8073;
+  --color-light-outline-variant: #ceddd1;
 
-  --radius-sm: 6px;
-  --radius-DEFAULT: 12px;
-  --radius-md: 16px;
+  --radius-sm: 8px;
+  --radius-DEFAULT: 14px;
+  --radius-md: 18px;
   --radius-lg: 24px;
   --radius-xl: 32px;
 
@@ -55,62 +63,64 @@
   --spacing-section: 64px;
   --spacing-page-margin: 24px;
 
-  --font-display: "VolkswagenSerial", sans-serif;
-  --font-headline: "VolkswagenSerial", sans-serif;
-  --font-title: "VolkswagenSerial", sans-serif;
-  --font-body: sans-serif;
-  --font-label: sans-serif;
+  /* Tipografía oficial Reciclando Sonrisas: VolkswagenSerial + DM Sans + Instrument Sans */
+  --font-display: "VolkswagenSerial", "Instrument Sans", system-ui, sans-serif;
+  --font-headline: "VolkswagenSerial", "Instrument Sans", system-ui, sans-serif;
+  --font-title: "VolkswagenSerial", "Instrument Sans", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-label: "Instrument Sans", "DM Sans", system-ui, sans-serif;
   --font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-display-lg: 48px;
-  --text-display-lg--line-height: 56px;
-  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--line-height: 54px;
+  --text-display-lg--letter-spacing: -0.02em;
   --text-display-lg--font-weight: 700;
 
   --text-display-lg-mobile: 32px;
   --text-display-lg-mobile--line-height: 38px;
-  --text-display-lg-mobile--letter-spacing: -0.25px;
+  --text-display-lg-mobile--letter-spacing: -0.018em;
   --text-display-lg-mobile--font-weight: 700;
 
   --text-headline-lg: 36px;
-  --text-headline-lg--line-height: 44px;
-  --text-headline-lg--letter-spacing: -0.25px;
+  --text-headline-lg--line-height: 42px;
+  --text-headline-lg--letter-spacing: -0.02em;
   --text-headline-lg--font-weight: 700;
 
   --text-headline-lg-mobile: 28px;
   --text-headline-lg-mobile--line-height: 34px;
-  --text-headline-lg-mobile--letter-spacing: -0.2px;
+  --text-headline-lg-mobile--letter-spacing: -0.015em;
   --text-headline-lg-mobile--font-weight: 700;
 
   --text-headline-md: 24px;
-  --text-headline-md--line-height: 32px;
+  --text-headline-md--line-height: 31px;
+  --text-headline-md--letter-spacing: -0.01em;
   --text-headline-md--font-weight: 700;
 
   --text-title-lg: 20px;
-  --text-title-lg--line-height: 28px;
+  --text-title-lg--line-height: 27px;
   --text-title-lg--font-weight: 600;
 
   --text-body-lg: 18px;
-  --text-body-lg--line-height: 28px;
+  --text-body-lg--line-height: 29px;
   --text-body-lg--font-weight: 400;
 
   --text-body-md: 16px;
-  --text-body-md--line-height: 24px;
+  --text-body-md--line-height: 26px;
   --text-body-md--font-weight: 400;
 
   --text-label-lg: 14px;
   --text-label-lg--line-height: 20px;
-  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-lg--letter-spacing: 0.005em;
   --text-label-lg--font-weight: 600;
 
   --text-label-md: 13px;
   --text-label-md--line-height: 18px;
-  --text-label-md--letter-spacing: 0.15px;
+  --text-label-md--letter-spacing: 0.01em;
   --text-label-md--font-weight: 600;
 
   --text-label-sm: 12px;
   --text-label-sm--line-height: 16px;
-  --text-label-sm--letter-spacing: 0.2px;
+  --text-label-sm--letter-spacing: 0.015em;
   --text-label-sm--font-weight: 600;
 
   --text-mono-md: 14px;
@@ -122,6 +132,17 @@
   .no-print {
     display: none !important;
   }
+}
+
+html {
+  -webkit-tap-highlight-color: rgba(140, 184, 126, 0.28);
+}
+
+button,
+a,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
 }
 
 section[id] {
@@ -142,91 +163,173 @@ section[id] {
   }
 }
 
-/* Base de página con textura verde (sirve de fondo para el efecto ventana) */
+/* Base ecológica luminosa (verde bosque suave + crema botánico) */
 html,
 body {
-  background-image: url("/textures/engin-akyurt-HEMIBJ8QQuA-unsplash.jpg");
-  background-size: cover;
-  background-position: center;
-  background-attachment: scroll;
+  background-color: #fcfcf7;
 }
 
-/* Fondo principal de la aplicación con textura de concreto */
+/* Lienzo principal orgánico y luminoso estilo Reciclando Sonrisas */
 .app-concrete-surface {
+  background-color: #fcfcf7;
   background-image:
-    linear-gradient(
-      rgba(253, 252, 248, 0.84),
-      rgba(253, 252, 248, 0.84)
+    radial-gradient(
+      900px 460px at 8% -4%,
+      rgba(140, 184, 126, 0.16),
+      transparent 65%
     ),
-    url("/textures/bhavya-kashyap-d8OyklsYfDo-unsplash.jpg");
-  background-size: cover;
-  background-position: center;
-  background-attachment: scroll;
+    radial-gradient(
+      760px 420px at 94% 6%,
+      rgba(255, 188, 125, 0.14),
+      transparent 62%
+    ),
+    radial-gradient(
+      820px 540px at 50% 52%,
+      rgba(93, 192, 146, 0.07),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(252, 252, 247, 0.96) 0%,
+      rgba(246, 247, 236, 0.94) 52%,
+      rgba(242, 248, 243, 0.97) 100%
+    );
 }
 
-/* Fondo de tablas y tarjetas destacadas con textura de papel */
+/* Fondo sutil botánico para tarjetas destacadas y tablas */
 table,
 .texture-paper {
-  background-image:
-    linear-gradient(
-      rgba(253, 252, 248, 0.72),
-      rgba(246, 244, 223, 0.76)
-    ),
-    url("/textures/brown-paper-text-space.jpg");
-  background-size: cover;
-  background-position: center;
+  background-color: #ffffff;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(246, 245, 232, 0.55) 100%
+  );
 }
 
 table thead tr {
-  background-color: rgba(246, 244, 223, 0.6);
+  background-color: rgba(232, 246, 236, 0.78);
 }
 
 table tbody tr {
-  background-color: rgba(255, 255, 255, 0.32);
+  background-color: rgba(255, 255, 255, 0.72);
+  transition: background-color 150ms ease-out;
 }
 
 table tbody tr:nth-child(even) {
-  background-color: rgba(253, 252, 248, 0.48);
+  background-color: rgba(250, 250, 243, 0.85);
 }
 
 table tbody tr:hover {
-  background-color: rgba(229, 248, 237, 0.6);
+  background-color: rgba(232, 246, 236, 0.85);
 }
 
-/* Botones principales como ventana hacia el fondo verde */
+/* Botones principales ecológicos: degradado botánico profundo, relieve suave y alto contraste */
 button.bg-light-primary,
 a.bg-light-primary {
-  background-color: transparent;
-  background-image:
-    linear-gradient(rgba(15, 31, 24, 0.25), rgba(15, 31, 24, 0.25)),
-    url("/textures/engin-akyurt-HEMIBJ8QQuA-unsplash.jpg");
-  background-size: cover;
-  background-position: center;
-  background-attachment: scroll;
-  box-shadow: inset 0 1px 3px rgba(15, 31, 24, 0.35);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html,
-  body,
-  .app-concrete-surface,
-  button.bg-light-primary,
-  a.bg-light-primary {
-    background-attachment: fixed;
-  }
+  background-color: #1d4e35;
+  background-image: linear-gradient(
+    135deg,
+    #1d4e35 0%,
+    #2b6b53 60%,
+    #357a5b 100%
+  );
+  box-shadow:
+    0 6px 18px -6px rgba(29, 78, 53, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease-out,
+    background-image 180ms ease-out,
+    filter 180ms ease-out;
 }
 
 button.bg-light-primary:hover:not(:disabled),
 a.bg-light-primary:hover {
-  background-image:
-    linear-gradient(rgba(15, 31, 24, 0.12), rgba(15, 31, 24, 0.12)),
-    url("/textures/engin-akyurt-HEMIBJ8QQuA-unsplash.jpg");
+  background-image: linear-gradient(
+    135deg,
+    #235e40 0%,
+    #317a5e 55%,
+    #458f68 100%
+  );
+  box-shadow:
+    0 10px 24px -6px rgba(29, 78, 53, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  transform: translateY(-1px);
 }
 
-/* Scrollbar minimalista sin fondo (solo guía) */
+button.bg-light-primary:active:not(:disabled),
+a.bg-light-primary:active {
+  transform: translateY(0);
+  box-shadow:
+    0 3px 10px -4px rgba(29, 78, 53, 0.38),
+    inset 0 1px 2px rgba(15, 36, 25, 0.25);
+}
+
+/* Botones secundarios con borde orgánico */
+.eco-btn-secondary {
+  background-color: rgba(255, 255, 255, 0.88);
+  border: 1.5px solid #9ab9a3;
+  color: #1d4e35;
+  box-shadow: 0 2px 8px -4px rgba(29, 78, 53, 0.15);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.eco-btn-secondary:hover:not(:disabled) {
+  background-color: #e8f6ec;
+  border-color: #2b6b53;
+  box-shadow: 0 6px 16px -6px rgba(29, 78, 53, 0.2);
+  transform: translateY(-1px);
+}
+
+/* Tarjeta orgánica biophilic */
+.eco-card {
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid #ceddd1;
+  box-shadow:
+    0 2px 8px -2px rgba(20, 34, 26, 0.05),
+    0 12px 28px -14px rgba(29, 78, 53, 0.12);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease-out,
+    border-color 220ms ease-out;
+}
+
+.eco-card:hover {
+  border-color: #8cb87e;
+  box-shadow:
+    0 6px 16px -4px rgba(20, 34, 26, 0.07),
+    0 18px 36px -14px rgba(29, 78, 53, 0.18);
+  transform: translateY(-2px);
+}
+
+/* Insignia cálida "Sonrisa" (acento #FFBC7D con texto verde bosque accesible) */
+.eco-badge-smile {
+  background-color: #fff4e6;
+  border: 1px solid rgba(255, 188, 125, 0.72);
+  color: #1d4e35;
+}
+
+/* Cinta de acento ecológico superior (verde hoja -> esmeralda -> sol cálido) */
+.eco-ribbon {
+  background-image: linear-gradient(
+    90deg,
+    #1d4e35 0%,
+    #2b6b53 28%,
+    #8cb87e 62%,
+    #5dc092 84%,
+    #ffbc7d 100%
+  );
+}
+
+/* Scrollbar minimalista ecológica */
 .scrollbar-minimal {
   scrollbar-width: thin;
-  scrollbar-color: rgba(29, 78, 53, 0.35) transparent;
+  scrollbar-color: rgba(43, 107, 83, 0.38) transparent;
 }
 
 .scrollbar-minimal::-webkit-scrollbar {
@@ -239,12 +342,12 @@ a.bg-light-primary:hover {
 }
 
 .scrollbar-minimal::-webkit-scrollbar-thumb {
-  background-color: rgba(29, 78, 53, 0.35);
+  background-color: rgba(43, 107, 83, 0.38);
   border-radius: 9999px;
 }
 
 .scrollbar-minimal::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(29, 78, 53, 0.55);
+  background-color: rgba(29, 78, 53, 0.62);
 }
 
 /* Ocultar barra de scroll en carrusel continuo */
@@ -269,5 +372,19 @@ a.bg-light-primary:hover {
 }
 
 .animate-journey-panel {
-  animation: journeyPanelIn 240ms ease-out both;
+  animation: journeyPanelIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ecoFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-eco-float {
+  animation: ecoFloat 5.5s ease-in-out infinite;
 }

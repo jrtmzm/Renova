@@ -234,6 +234,11 @@ function buildPrintableReceiptHtml(
     .filter(Boolean)
     .join("");
 
+  const sealImgUrl =
+    typeof window !== "undefined" && window.location?.origin
+      ? `${window.location.origin}/images/sello-renova.jpg`
+      : "/images/sello-renova.jpg";
+
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -255,6 +260,18 @@ function buildPrintableReceiptHtml(
       border-bottom: 2px solid #1d4e35;
       padding-bottom: 10px;
       margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .header-seal {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #8cb87e;
+      flex-shrink: 0;
     }
     .brand { font-size: 11px; color: #006c49; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
     .badge {
@@ -321,9 +338,12 @@ function buildPrintableReceiptHtml(
 <body>
   <div class="sheet">
     <div class="header">
-      <div><span class="badge">${escapeHtml(info.badge)}</span><span class="brand">Fundación Reciclando Sonrisas · Programa RENOVA</span></div>
-      <h1>${escapeHtml(info.documentTitle)}</h1>
-      <div class="meta">Comprobante #${escapeHtml(receipt.id)} · ${escapeHtml(formatFullDate(receipt.createdAt))}</div>
+      <div>
+        <div><span class="badge">${escapeHtml(info.badge)}</span><span class="brand">Fundación Reciclando Sonrisas · Programa RENOVA</span></div>
+        <h1>${escapeHtml(info.documentTitle)}</h1>
+        <div class="meta">Comprobante #${escapeHtml(receipt.id)} · ${escapeHtml(formatFullDate(receipt.createdAt))}</div>
+      </div>
+      <img class="header-seal" src="${escapeHtml(sealImgUrl)}" alt="Sello RENOVA" />
     </div>
 
     <div class="highlight">
@@ -419,10 +439,29 @@ export function printHtmlDocument(html: string) {
   };
 
   iframe.contentWindow.onafterprint = cleanup;
-  window.setTimeout(() => {
-    iframe.contentWindow?.focus();
-    iframe.contentWindow?.print();
-  }, 120);
+
+  const imgs = Array.from(doc.images || []);
+  const waitForImages = Promise.all(
+    imgs.map(
+      (img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              img.addEventListener("load", () => resolve(), { once: true });
+              img.addEventListener("error", () => resolve(), { once: true });
+            }),
+    ),
+  );
+  const timeout = new Promise<void>((resolve) => {
+    window.setTimeout(resolve, 750);
+  });
+
+  void Promise.race([waitForImages, timeout]).then(() => {
+    window.setTimeout(() => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    }, 80);
+  });
 }
 
 interface HumanReadableReceiptModalProps {
@@ -476,28 +515,38 @@ export function HumanReadableReceiptModal({
       <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto overscroll-contain scrollbar-minimal rounded-xl bg-light-surface border border-light-outline-variant shadow-[0_14px_40px_rgba(15,31,24,0.24)] p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
         {/* Encabezado tipo documento oficial */}
         <div className="flex items-start justify-between gap-3 border-b border-light-outline-variant pb-gutter-md">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-0.5 font-label text-[12px]">
-                <CheckCircle2
-                  className="w-3.5 h-3.5 text-light-primary"
-                  aria-hidden="true"
-                />
-                <span>{info.badge}</span>
-              </span>
-              <span className="font-label text-[12px] text-light-secondary">
-                Fundación Reciclando Sonrisas · Programa RENOVA
-              </span>
+          <div className="flex items-start gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/sello-renova.jpg"
+              alt="Sello RENOVA oficial"
+              width={56}
+              height={56}
+              className="w-13 h-13 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-leaf-sage/70 shrink-0 shadow-xs"
+            />
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-0.5 font-label text-[12px]">
+                  <CheckCircle2
+                    className="w-3.5 h-3.5 text-light-primary"
+                    aria-hidden="true"
+                  />
+                  <span>{info.badge}</span>
+                </span>
+                <span className="font-label text-[12px] text-light-secondary">
+                  Fundación Reciclando Sonrisas · Programa RENOVA
+                </span>
+              </div>
+              <h3
+                id="simple-doc-receipt-title"
+                className="font-headline text-headline-md text-light-primary"
+              >
+                {info.documentTitle}
+              </h3>
+              <p className="font-mono text-[12px] text-light-on-surface-variant">
+                Comprobante #{receipt.id} · {formatFullDate(receipt.createdAt)}
+              </p>
             </div>
-            <h3
-              id="simple-doc-receipt-title"
-              className="font-headline text-headline-md text-light-primary"
-            >
-              {info.documentTitle}
-            </h3>
-            <p className="font-mono text-[12px] text-light-on-surface-variant">
-              Comprobante #{receipt.id} · {formatFullDate(receipt.createdAt)}
-            </p>
           </div>
           <button
             type="button"

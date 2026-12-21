@@ -64,31 +64,33 @@ export function FoundationShell({
 
   return (
     <>
-      <header className="no-print sticky top-0 z-30 w-full bg-light-surface border-b border-light-outline-variant">
+      <header className="no-print sticky top-0 z-30 w-full bg-light-surface/94 backdrop-blur-md border-b border-light-outline-variant shadow-[0_6px_24px_-14px_rgba(29,78,53,0.16)]">
+        <div className="h-1 w-full eco-ribbon" aria-hidden="true" />
         <div className="max-w-6xl mx-auto px-gutter-md sm:px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <Link
             href="/"
-            className="flex items-center gap-gutter-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded"
+            className="group flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-xl"
           >
             <ReciclandoLogo />
             <div className="flex flex-col">
-              <span className="font-title text-title-lg text-light-primary leading-none">
+              <span className="font-title text-title-lg text-light-primary leading-none group-hover:text-botanical-emerald transition-colors duration-150">
                 Reciclando sonrisas
               </span>
-              <span className="font-label text-label-sm text-light-secondary">
-                Programa RENOVA · Gestión de fundación
+              <span className="font-label text-label-sm text-botanical-emerald mt-0.5 inline-flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-leaf-sage shrink-0" aria-hidden="true" />
+                <span>Programa RENOVA · Gestión de fundación</span>
               </span>
             </div>
           </Link>
 
           <div className="flex flex-wrap items-center gap-gutter-sm">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container text-light-on-primary-container px-gutter-md py-1.5 font-label text-label-sm">
-              <ShieldCheck className="w-4 h-4 text-light-primary" aria-hidden="true" />
+            <span className="eco-badge-smile inline-flex items-center gap-1.5 rounded-full px-gutter-md py-1.5 font-label text-label-sm">
+              <ShieldCheck className="w-4 h-4 text-botanical-emerald" aria-hidden="true" />
               <span>Fundación · Entidad vigilada</span>
             </span>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-light-outline text-light-primary px-gutter-md py-1.5 font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="eco-btn-secondary inline-flex min-h-10 items-center gap-1.5 rounded-full px-gutter-md py-1.5 font-label text-label-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Vista pública</span>

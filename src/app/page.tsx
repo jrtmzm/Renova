@@ -1,5 +1,6 @@
 import { Header } from "@/components/Header";
 import { HeroSection } from "@/components/HeroSection";
+import { ImpactStrip } from "@/components/ImpactStrip";
 import { JourneyTabs } from "@/components/JourneyTabs";
 import { ProjectsShowcaseSection } from "@/components/ProjectsShowcaseSection";
 import { TransparencyTable } from "@/components/TransparencyTable";
@@ -18,6 +19,7 @@ export default async function HomePage() {
       <Header />
       <main id="main-content" className="flex-1">
         <HeroSection />
+        <ImpactStrip />
         <JourneyTabs />
         <ProjectsShowcaseSection
           activeCampaign={activeCampaign}

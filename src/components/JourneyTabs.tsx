@@ -11,7 +11,9 @@ import {
   ChevronDown,
   Eye,
   Flag,
+  HandHeart,
   ShieldCheck,
+  Sprout,
 } from "lucide-react";
 
 interface JourneyStep {
@@ -126,25 +128,36 @@ function StepPreviewCard({ stepId }: { stepId: number }) {
 
   if (stepId === 2) {
     return (
-      <div className="rounded-lg bg-light-surface border border-light-primary/40 p-gutter-md flex flex-col gap-gutter-sm">
-        <div className="flex items-center justify-between gap-gutter-sm">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container text-light-on-primary-container px-gutter-sm py-1 font-label text-label-sm">
-            <BadgeCheck
-              className="w-4 h-4 text-light-primary shrink-0"
-              aria-hidden="true"
-            />
-            Sello Renova
-          </span>
-          <span className="font-mono text-label-sm text-light-secondary tabular-nums">
-            #RNV-2026-014
-          </span>
+      <div className="rounded-2xl bg-light-surface border border-leaf-sage/60 p-gutter-md flex items-center gap-gutter-md shadow-xs">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/sello-renova.jpg"
+          alt="Emblema oficial Sello RENOVA"
+          width={88}
+          height={88}
+          loading="lazy"
+          className="w-20 h-20 sm:w-22 sm:h-22 rounded-full object-cover border-2 border-leaf-sage/60 shrink-0 shadow-xs"
+        />
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-light-primary-container text-light-on-primary-container px-2.5 py-0.5 font-label text-label-sm">
+              <BadgeCheck
+                className="w-3.5 h-3.5 text-light-primary shrink-0"
+                aria-hidden="true"
+              />
+              Sello Renova
+            </span>
+            <span className="font-mono text-label-sm text-light-secondary tabular-nums">
+              #RNV-2026-014
+            </span>
+          </div>
+          <p className="font-label text-label-lg text-light-primary">
+            Credencial verificada
+          </p>
+          <p className="font-body text-label-sm text-light-on-surface-variant">
+            Habilita la publicación de campañas y recepción de aportes protegidos.
+          </p>
         </div>
-        <p className="font-label text-label-lg text-light-primary">
-          Credencial verificada
-        </p>
-        <p className="font-label text-label-sm text-light-on-surface-variant">
-          Habilita la publicación de campañas y recepción de aportes protegidos.
-        </p>
       </div>
     );
   }
@@ -240,6 +253,14 @@ function StepPreviewCard({ stepId }: { stepId: number }) {
   );
 }
 
+function StepIcon({ stepId, className = "w-4 h-4" }: { stepId: number; className?: string }) {
+  if (stepId === 1) return <Sprout className={className} aria-hidden="true" />;
+  if (stepId === 2) return <BadgeCheck className={className} aria-hidden="true" />;
+  if (stepId === 3) return <Flag className={className} aria-hidden="true" />;
+  if (stepId === 4) return <HandHeart className={className} aria-hidden="true" />;
+  return <Eye className={className} aria-hidden="true" />;
+}
+
 function StepCta({ step }: { step: JourneyStep }) {
   const cls =
     "inline-flex min-h-11 items-center justify-center gap-gutter-xs rounded-full bg-light-primary text-light-on-primary px-gutter-lg font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary";
@@ -297,8 +318,9 @@ export function JourneyTabs() {
       className="scroll-mt-24 max-w-6xl mx-auto px-page-margin py-section"
     >
       <div className="flex flex-col gap-gutter-sm mb-gutter-xl max-w-2xl">
-        <span className="font-label text-label-lg text-light-secondary">
-          Paso a paso · De la idea a la evidencia
+        <span className="eco-badge-smile inline-flex items-center gap-1.5 self-start rounded-full px-3.5 py-1 font-label text-label-sm">
+          <Sprout className="w-3.5 h-3.5 text-botanical-emerald" aria-hidden="true" />
+          <span>Paso a paso · De la idea a la evidencia</span>
         </span>
         <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary text-balance">
           El recorrido de la organización al impacto
@@ -320,10 +342,10 @@ export function JourneyTabs() {
           {/* Línea de fondo y progreso */}
           <div
             aria-hidden="true"
-            className="absolute top-5 left-[10%] right-[10%] h-0.5 bg-light-outline-variant"
+            className="absolute top-6 left-[10%] right-[10%] h-1 rounded-full bg-light-outline-variant/80 overflow-hidden"
           >
             <div
-              className="h-full bg-light-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
+              className="h-full rounded-full bg-gradient-to-r from-[#1d4e35] via-[#2b6b53] to-[#8cb87e] transition-[width] duration-300 ease-out motion-reduce:transition-none"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -346,25 +368,34 @@ export function JourneyTabs() {
                   tabIndex={isCurrent ? 0 : -1}
                   onClick={() => setActiveStep(step.id)}
                   onKeyDown={(e) => handleKeyDown(e, index)}
-                  className="group flex flex-col items-center text-center gap-gutter-xs cursor-pointer rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-light-primary"
+                  className="group flex flex-col items-center text-center gap-gutter-xs cursor-pointer rounded-xl py-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-light-primary"
                 >
                   <span
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-full border-2 font-mono text-mono-md transition-colors duration-200 ease-out ${
+                    className={`relative inline-flex h-12 w-12 items-center justify-center rounded-2xl border-2 font-mono text-mono-md transition-[transform,background-color,border-color,box-shadow] duration-200 ease-out ${
                       isCurrent
-                        ? "bg-light-primary border-light-primary text-light-on-primary ring-4 ring-light-primary/20"
+                        ? "bg-gradient-to-br from-[#1d4e35] to-[#2b6b53] border-[#1d4e35] text-light-on-primary ring-4 ring-[#8cb87e]/35 shadow-md -translate-y-0.5"
                         : isCompleted
-                          ? "bg-light-primary-container border-light-primary text-light-primary"
-                          : "bg-light-surface border-light-outline-variant text-light-on-surface-variant group-hover:border-light-primary group-hover:text-light-primary"
+                          ? "bg-light-primary-container border-botanical-emerald text-light-primary"
+                          : "bg-light-surface border-light-outline-variant text-light-on-surface-variant group-hover:border-leaf-sage group-hover:text-light-primary group-hover:bg-light-secondary-container/60"
                     }`}
                   >
                     {isCompleted ? (
                       <Check className="w-5 h-5" aria-hidden="true" />
                     ) : (
-                      step.id
+                      <StepIcon stepId={step.id} className="w-5 h-5" />
                     )}
+                    <span
+                      className={`absolute -bottom-1.5 -right-1.5 inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full font-mono text-[10px] font-semibold tabular-nums border ${
+                        isCurrent
+                          ? "bg-warm-smile text-light-primary border-light-surface"
+                          : "bg-light-surface text-light-primary border-light-outline-variant"
+                      }`}
+                    >
+                      {step.id}
+                    </span>
                   </span>
                   <span
-                    className={`font-title text-label-lg mt-1 transition-colors duration-150 ${
+                    className={`font-title text-label-lg mt-2 transition-colors duration-150 ${
                       isCurrent
                         ? "text-light-primary"
                         : "text-light-on-surface group-hover:text-light-primary"
@@ -386,7 +417,7 @@ export function JourneyTabs() {
           role="tabpanel"
           aria-labelledby={`renova-tab-${current.id}`}
           tabIndex={0}
-          className="rounded-xl bg-light-surface-container border border-light-outline-variant p-gutter-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+          className="eco-card relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#ffffff] via-[#fafaf3] to-[#edf7ef] p-gutter-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
         >
           <div
             key={current.id}

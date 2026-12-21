@@ -231,17 +231,21 @@ export default function FundacionOverviewPage() {
           return (
             <article
               key={section.href}
-              className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-lg"
+              className="eco-card relative overflow-hidden rounded-2xl p-gutter-lg flex flex-col justify-between gap-gutter-lg"
             >
+              <div
+                aria-hidden="true"
+                className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#1d4e35] via-[#8cb87e] to-[#ffbc7d]"
+              />
               <div className="flex flex-col gap-gutter-md">
                 <div className="flex items-center justify-between gap-gutter-sm">
-                  <div className="w-11 h-11 rounded-full bg-light-secondary-container flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#e8f6ec] to-[#f6f5e8] border border-leaf-sage/50 flex items-center justify-center">
                     <Icon
                       className="w-5 h-5 text-light-primary"
                       aria-hidden="true"
                     />
                   </div>
-                  <span className="rounded-full bg-light-primary-container text-light-on-primary-container px-gutter-md py-1 font-label text-label-sm">
+                  <span className="eco-badge-smile rounded-full px-gutter-md py-1 font-label text-label-sm">
                     {badgeByHref[section.href] ?? section.badge}
                   </span>
                 </div>

@@ -15,6 +15,7 @@ import {
   Globe,
   HandHeart,
   Info,
+  Leaf,
   Loader2,
   Lock,
   LockOpen,
@@ -824,12 +825,13 @@ export function ProjectsShowcaseSection({
     <>
       <section
         id="campana"
-        className="scroll-mt-24 bg-light-surface-container-low border-y border-light-outline-variant py-section overflow-hidden"
+        className="scroll-mt-24 bg-gradient-to-b from-[#edf6ef]/70 via-[#f6f5e8]/80 to-[#fcfcf7] border-y border-light-outline-variant/85 py-section overflow-hidden"
       >
         <div className="max-w-6xl mx-auto px-page-margin mb-gutter-xl">
           <div className="flex flex-col gap-gutter-xs max-w-2xl">
-            <span className="font-label text-label-lg text-light-secondary">
-              Portafolio comunitario · Atlántico
+            <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-light-primary-container text-light-on-primary-container px-3.5 py-1 font-label text-label-sm">
+              <Leaf className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
+              <span>Portafolio comunitario · Atlántico</span>
             </span>
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary text-balance">
               Proyectos que estamos manejando
@@ -886,7 +888,7 @@ export function ProjectsShowcaseSection({
                   <article
                     key={`${project.id}-${isClone ? "clone" : "orig"}-${index}`}
                     aria-hidden={isClone ? "true" : undefined}
-                    className="shrink-0 w-[82vw] sm:w-[330px] lg:w-[350px] rounded-lg bg-light-surface border border-light-outline-variant hover:border-light-primary flex flex-col overflow-hidden transition-colors duration-150 ease-out"
+                    className="eco-card shrink-0 w-[82vw] sm:w-[330px] lg:w-[350px] rounded-2xl flex flex-col overflow-hidden"
                   >
                     {/* Imagen real del proyecto + insignia de acceso */}
                     <div className="relative h-44 w-full overflow-hidden border-b border-light-outline-variant bg-light-primary-container">
@@ -984,7 +986,7 @@ export function ProjectsShowcaseSection({
                           aria-label={`Avance de ${project.title}`}
                         >
                           <div
-                            className="h-full rounded-full bg-light-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                            className="h-full rounded-full bg-gradient-to-r from-[#1d4e35] via-[#2b6b53] to-[#8cb87e] transition-[width] duration-300 ease-out motion-reduce:transition-none"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -1001,7 +1003,7 @@ export function ProjectsShowcaseSection({
                                 e.currentTarget,
                               );
                             }}
-                            className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-light-outline bg-light-surface text-light-primary px-gutter-md font-label text-label-sm transition-colors duration-150 ease-out hover:bg-light-secondary-container cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                            className="eco-btn-secondary inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-gutter-md font-label text-label-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                           >
                             <Info
                               className="w-4 h-4 shrink-0"

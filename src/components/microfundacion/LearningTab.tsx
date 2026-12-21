@@ -23,6 +23,7 @@ import {
   MICRO_ORGANIZATION_PROFILE,
   type MicroCourse,
 } from "@/data/microFundacionMock";
+import { printHtmlDocument } from "@/components/stellar/HumanReadableReceiptModal";
 
 interface LearningTabProps {
   courses: MicroCourse[];
@@ -489,19 +490,24 @@ export function LearningTab({
         </div>
 
         {/* Tarjeta destacada del Sello RENOVA */}
-        <div className="rounded-md bg-light-surface-container-high border border-light-primary-container p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
-          <div className="flex items-start gap-gutter-md max-w-2xl">
-            <div
-              className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${
-                sealUnlocked
-                  ? "bg-light-primary text-light-on-primary"
-                  : "bg-light-surface border border-light-outline-variant text-light-primary"
-              }`}
-            >
-              {sealUnlocked ? (
-                <BadgeCheck className="w-6 h-6" aria-hidden="true" />
-              ) : (
-                <Lock className="w-5 h-5" aria-hidden="true" />
+        <div className="rounded-2xl bg-gradient-to-r from-[#e8f6ec] via-[#f6f5e8] to-[#fff4e6]/70 border border-leaf-sage/60 p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-md max-w-2xl">
+            <div className="relative shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/sello-renova.jpg"
+                alt="Emblema oficial Sello RENOVA"
+                width={68}
+                height={68}
+                loading="lazy"
+                className={`w-16 h-16 rounded-full object-cover border-2 border-leaf-sage/75 shadow-xs ${
+                  sealUnlocked ? "" : "opacity-55 grayscale"
+                }`}
+              />
+              {!sealUnlocked && (
+                <span className="absolute -bottom-1 -right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-light-surface border border-light-outline-variant text-light-primary shadow-xs">
+                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
               )}
             </div>
             <div className="flex flex-col gap-gutter-xs">
@@ -584,7 +590,15 @@ export function LearningTab({
               </button>
             </div>
 
-            <div className="rounded-md bg-light-surface-container border border-light-outline-variant p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+            <div className="rounded-2xl bg-gradient-to-b from-[#fafaf3] via-[#f6f5e8] to-[#e8f6ec]/75 border-2 border-leaf-sage/60 p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/sello-renova.jpg"
+                alt="Sello RENOVA oficial de Fundación Reciclando Sonrisas"
+                width={128}
+                height={128}
+                className="w-28 h-28 sm:w-32 sm:h-32 rounded-full object-cover border-2 border-leaf-sage/80 shadow-md"
+              />
               <span className="font-label text-label-sm uppercase tracking-wider text-light-secondary">
                 Fundación Reciclando Sonrisas · Programa RENOVA
               </span>
@@ -618,14 +632,79 @@ export function LearningTab({
               <button
                 type="button"
                 onClick={() => setPreviewCertificate(null)}
-                className="rounded-full border border-light-outline text-light-primary px-gutter-lg py-2 font-label text-label-lg hover:bg-light-secondary-container transition-colors cursor-pointer"
+                className="eco-btn-secondary rounded-full px-gutter-lg py-2 font-label text-label-lg cursor-pointer"
               >
                 Cerrar
               </button>
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-2 rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-2 font-label text-label-lg hover:bg-light-secondary transition-colors cursor-pointer"
+                onClick={() => {
+                  const esc = (v: string) =>
+                    v
+                      .replace(/&/g, "&amp;")
+                      .replace(/</g, "&lt;")
+                      .replace(/>/g, "&gt;");
+                  const sealUrl = `${window.location.origin}/images/sello-renova.jpg`;
+                  printHtmlDocument(`<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>${esc(previewCertificate.title)} — Fundación Reciclando Sonrisas</title>
+  <style>
+    @page { size: A4 landscape; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #14221a; margin: 0; background: #ffffff; }
+    .cert {
+      border: 4px double #1d4e35;
+      border-radius: 18px;
+      padding: 34px 44px;
+      text-align: center;
+      background: linear-gradient(180deg, #fcfcf7 0%, #f4f4e6 70%, #e8f6ec 100%);
+      min-height: 175mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .seal {
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #8cb87e;
+    }
+    .brand { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #2b6b53; }
+    h1 { margin: 0; font-size: 30px; color: #1d4e35; line-height: 1.15; }
+    .lead { max-width: 620px; font-size: 15px; line-height: 1.6; color: #3b4f44; margin: 4px 0; }
+    .org { font-size: 22px; font-weight: 700; color: #14221a; margin: 4px 0; }
+    .meta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+    .pill { border: 1px solid #8cb87e; background: #ffffff; border-radius: 999px; padding: 6px 16px; font-size: 12px; font-family: monospace; color: #1d4e35; }
+    .foot { margin-top: 18px; padding-top: 12px; border-top: 1px solid #ceddd1; width: 100%; display: flex; justify-content: space-between; font-size: 11px; color: #3b4f44; }
+  </style>
+</head>
+<body>
+  <div class="cert">
+    <img class="seal" src="${esc(sealUrl)}" alt="Sello RENOVA" />
+    <div class="brand">Fundación Reciclando Sonrisas · Programa RENOVA</div>
+    <h1>${esc(previewCertificate.title)}</h1>
+    <p class="lead">Se otorga el presente certificado oficial a la organización comunitaria:</p>
+    <div class="org">${esc(organizationName)}</div>
+    <p class="lead">(${esc(organizationMunicipality)}) por haber completado satisfactoriamente los requisitos de formación, impacto ambiental y transparencia del Programa RENOVA.</p>
+    <div class="meta">
+      <span class="pill">Código: ${esc(previewCertificate.code)}</span>
+      <span class="pill">Emitido: ${esc(previewCertificate.issuedAt)}</span>
+      ${previewCertificate.grade ? `<span class="pill">Calificación: ${previewCertificate.grade}/100</span>` : ""}
+    </div>
+    <div class="foot">
+      <span>Barranquilla, Atlántico · reciclandosonrisas.com</span>
+      <span>Credencial verificable · Sello RENOVA</span>
+    </div>
+  </div>
+</body>
+</html>`);
+                }}
+                className="inline-flex items-center gap-2 rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-2 font-label text-label-lg cursor-pointer"
               >
                 <Printer className="w-4 h-4" aria-hidden="true" />
                 <span>Imprimir / Guardar PDF</span>

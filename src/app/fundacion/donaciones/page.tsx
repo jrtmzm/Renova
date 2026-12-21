@@ -23,6 +23,7 @@ import { useFoundationStore } from "@/components/fundacion/FoundationStore";
 import { WalletStatusBar } from "@/components/stellar/WalletStatusBar";
 import { FoundationSecurityBanner } from "@/components/stellar/FoundationSecurityGate";
 import { TrustlessWorkEscrowPanel } from "@/components/stellar/TrustlessWorkEscrowPanel";
+import { printHtmlDocument } from "@/components/stellar/HumanReadableReceiptModal";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
 
@@ -162,6 +163,68 @@ export default function DonacionesPage() {
     link.download = "donaciones-renova.csv";
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handlePrintDonationCertificate = (don: (typeof donations)[number]) => {
+    if (!don.certificateIssued) {
+      issueDonationCertificate(don.id);
+    }
+    const esc = (v: string) =>
+      v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const sealUrl = `${window.location.origin}/images/sello-renova.jpg`;
+    printHtmlDocument(`<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Certificado de Donación — ${esc(don.donorLabel)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #14221a; margin: 0; background: #ffffff; }
+    .cert {
+      border: 4px double #1d4e35;
+      border-radius: 18px;
+      padding: 32px 44px;
+      text-align: center;
+      background: linear-gradient(180deg, #fcfcf7 0%, #f4f4e6 70%, #e8f6ec 100%);
+      min-height: 175mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .seal { width: 122px; height: 122px; border-radius: 50%; object-fit: cover; border: 3px solid #8cb87e; }
+    .brand { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #2b6b53; }
+    h1 { margin: 0; font-size: 28px; color: #1d4e35; }
+    .donor { font-size: 22px; font-weight: 700; color: #14221a; margin: 2px 0; }
+    .amount { font-size: 24px; font-weight: 800; color: #1d4e35; font-family: monospace; }
+    .lead { max-width: 640px; font-size: 14.5px; line-height: 1.55; color: #3b4f44; margin: 2px 0; }
+    .meta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+    .pill { border: 1px solid #8cb87e; background: #ffffff; border-radius: 999px; padding: 5px 14px; font-size: 11.5px; font-family: monospace; color: #1d4e35; }
+    .foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid #ceddd1; width: 100%; display: flex; justify-content: space-between; font-size: 11px; color: #3b4f44; }
+  </style>
+</head>
+<body>
+  <div class="cert">
+    <img class="seal" src="${esc(sealUrl)}" alt="Sello RENOVA" />
+    <div class="brand">Fundación Reciclando Sonrisas · Programa RENOVA</div>
+    <h1>Certificado Oficial de Donación</h1>
+    <p class="lead">Certificamos que hemos recibido satisfactoriamente el aporte solidario de:</p>
+    <div class="donor">${esc(don.donorLabel)}</div>
+    <div class="amount">${esc(formatCop(don.amountCop))} COP</div>
+    <p class="lead">Destinado a la iniciativa ambiental <strong>${esc(don.campaignTitle)}</strong> mediante ${esc(don.channel)}, protegido bajo trazabilidad por hitos verificables.</p>
+    <div class="meta">
+      <span class="pill">Fecha: ${esc(don.date)}</span>
+      <span class="pill">Comprobante: ${esc(don.stellarTxHash)}</span>
+    </div>
+    <div class="foot">
+      <span>Barranquilla, Atlántico · reciclandosonrisas.com</span>
+      <span>Entidad sin ánimo de lucro · Sello RENOVA</span>
+    </div>
+  </div>
+</body>
+</html>`);
   };
 
   const handleCreateDonation = (e: React.FormEvent) => {
@@ -554,9 +617,8 @@ export default function DonacionesPage() {
                     <div className="flex flex-col items-center justify-center gap-gutter-xs">
                       <button
                         type="button"
-                        onClick={() => issueDonationCertificate(don.id)}
-                        disabled={don.certificateIssued}
-                        className="w-full max-w-[205px] whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-full border border-light-outline bg-light-surface text-light-primary px-gutter-md py-2 font-label text-label-sm transition-colors duration-150 ease-out hover:bg-light-secondary-container disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                        onClick={() => handlePrintDonationCertificate(don)}
+                        className="w-full max-w-[205px] whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-full border border-light-outline bg-light-surface text-light-primary px-gutter-md py-2 font-label text-label-sm transition-colors duration-150 ease-out hover:bg-light-secondary-container cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                       >
                         {don.certificateIssued ? (
                           <CheckCircle2
@@ -571,7 +633,7 @@ export default function DonacionesPage() {
                         )}
                         <span>
                           {don.certificateIssued
-                            ? "Certificado emitido"
+                            ? "Ver certificado PDF"
                             : "Emitir certificado"}
                         </span>
                       </button>

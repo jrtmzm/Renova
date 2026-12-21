@@ -188,6 +188,7 @@ export function EscrowReceiptsList({
       )
       .join("");
 
+    const sealUrl = `${window.location.origin}/images/sello-renova.jpg`;
     printHtmlDocument(`<!doctype html>
 <html lang="es">
 <head>
@@ -196,7 +197,8 @@ export function EscrowReceiptsList({
   <style>
     @page { size: A4 portrait; margin: 14mm; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f1f18; margin: 0; font-size: 12px; }
-    .head { border-bottom: 2px solid #1d4e35; padding-bottom: 8px; margin-bottom: 12px; }
+    .head { border-bottom: 2px solid #1d4e35; padding-bottom: 10px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .seal { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; border: 2px solid #8cb87e; flex-shrink: 0; }
     .brand { font-size: 11px; color: #006c49; font-weight: 700; text-transform: uppercase; }
     h1 { margin: 4px 0; font-size: 18px; color: #1d4e35; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
@@ -206,9 +208,12 @@ export function EscrowReceiptsList({
 </head>
 <body>
   <div class="head">
-    <div class="brand">Fundación Reciclando Sonrisas · Programa RENOVA</div>
-    <h1>${escapeHtml(title)}</h1>
-    <div style="font-size:11px;color:#3a4a42">${lookupOrgCode ? `Sello: ${escapeHtml(lookupOrgCode)} · ` : ""}Total registros: ${receipts.length}</div>
+    <div>
+      <div class="brand">Fundación Reciclando Sonrisas · Programa RENOVA</div>
+      <h1>${escapeHtml(title)}</h1>
+      <div style="font-size:11px;color:#3a4a42">${lookupOrgCode ? `Sello: ${escapeHtml(lookupOrgCode)} · ` : ""}Total registros: ${receipts.length}</div>
+    </div>
+    <img class="seal" src="${escapeHtml(sealUrl)}" alt="Sello RENOVA" />
   </div>
   <table>
     <thead>
