@@ -2,23 +2,33 @@
 
 import { useRef, useState } from "react";
 import {
+  AlertTriangle,
   Camera,
   CheckCircle2,
   Clock,
   FileSpreadsheet,
   FileText,
   Lock,
+  Save,
   Send,
   ShieldCheck,
   UploadCloud,
+  Wallet,
   X,
 } from "lucide-react";
-import { formatCop } from "@/lib/privacy";
-import type {
-  EvidenceFileItem,
-  MicroProject,
-  MicroProjectMilestone,
+import { formatCop, isStellarSecretKey } from "@/lib/privacy";
+import {
+  MICRO_ORGANIZATION_PROFILE,
+  type EvidenceFileItem,
+  type MicroProject,
+  type MicroProjectMilestone,
 } from "@/data/microFundacionMock";
+import {
+  shortenStellarKey,
+  STELLAR_PUBLIC_KEY_REGEX,
+} from "@/lib/trustlessWork";
+import { useStellarWallet } from "@/components/stellar/StellarWalletProvider";
+import { TrustlessWorkEscrowPanel } from "@/components/stellar/TrustlessWorkEscrowPanel";
 
 interface MyProjectsTabProps {
   projects: MicroProject[];
@@ -28,6 +38,7 @@ interface MyProjectsTabProps {
     files: EvidenceFileItem[],
     note: string,
   ) => void;
+  onUpdateProjectWallet?: (projectId: string, walletAddress: string) => void;
 }
 
 function formatFileSize(bytes: number): string {
@@ -51,12 +62,31 @@ function inferCategory(filename: string): string {
 export function MyProjectsTab({
   projects,
   onSubmitEvidence,
+  onUpdateProjectWallet,
 }: MyProjectsTabProps) {
+  const {
+    address: connectedWallet,
+    connectWallet,
+    connecting,
+    hasUsdcTrustline,
+    accountExists,
+    busyAction,
+    fundXlmFriendbot,
+    enableUsdcTrustline,
+  } = useStellarWallet();
   const [selectedProjectId, setSelectedProjectId] = useState(
     projects[0]?.id ?? "",
   );
   const project =
     projects.find((p) => p.id === selectedProjectId) ?? projects[0];
+  const [walletDraft, setWalletDraft] = useState(
+    project?.receivingWalletAddress ?? "",
+  );
+  const [walletFeedback, setWalletFeedback] = useState<{
+    kind: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [savingWallet, setSavingWallet] = useState(false);
 
   const defaultMilestoneId =
     project?.milestones.find((m) => m.status === "pendiente_evidencia")?.id ??
@@ -123,6 +153,8 @@ export function MyProjectsTab({
 
   const handleProjectSwitch = (nextProject: MicroProject) => {
     setSelectedProjectId(nextProject.id);
+    setWalletDraft(nextProject.receivingWalletAddress ?? "");
+    setWalletFeedback(null);
     const nextMs =
       nextProject.milestones.find((m) => m.status === "pendiente_evidencia") ??
       nextProject.milestones[0];
@@ -131,6 +163,55 @@ export function MyProjectsTab({
     }
     setFormError(null);
     setJustSubmittedId(null);
+  };
+
+  const handleSaveProjectWallet = async () => {
+    const trimmed = walletDraft.trim();
+    setWalletFeedback(null);
+    if (isStellarSecretKey(trimmed)) {
+      setWalletFeedback({
+        kind: "err",
+        text: "¡Seguridad crítica! Pegaste una llave secreta (S...). Usa únicamente tu dirección pública Stellar (G...).",
+      });
+      return;
+    }
+    if (!STELLAR_PUBLIC_KEY_REGEX.test(trimmed)) {
+      setWalletFeedback({
+        kind: "err",
+        text: "Ingresa una dirección pública Stellar válida (56 caracteres iniciando por G).",
+      });
+      return;
+    }
+    setSavingWallet(true);
+    try {
+      const res = await fetch("/api/organizations", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orgCode: MICRO_ORGANIZATION_PROFILE.sealCode,
+          stellarPublicKey: trimmed,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error || "No se pudo guardar la cuenta receptora.");
+      }
+      onUpdateProjectWallet?.(project.id, trimmed);
+      setWalletFeedback({
+        kind: "ok",
+        text: `Cuenta receptora ${shortenStellarKey(trimmed, 6, 5)} guardada y sincronizada con Fundación Reciclando Sonrisas.`,
+      });
+    } catch (err) {
+      setWalletFeedback({
+        kind: "err",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Error al guardar la cuenta receptora.",
+      });
+    } finally {
+      setSavingWallet(false);
+    }
   };
 
   const addEvidenceFiles = (fileList: FileList | null) => {
@@ -708,6 +789,132 @@ export function MyProjectsTab({
           )}
         </aside>
       </section>
+
+      {/* Cuenta Stellar receptora de fondos del proyecto */}
+      <section className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Wallet className="w-4 h-4 text-light-primary shrink-0" aria-hidden="true" />
+            <h3 className="font-title text-label-lg font-semibold text-light-primary">
+              Cuenta Stellar receptora de pagos para este proyecto
+            </h3>
+          </div>
+          <button
+            type="button"
+            disabled={connecting}
+            onClick={async () => {
+              const addr = connectedWallet ?? (await connectWallet());
+              if (addr) {
+                setWalletDraft(addr);
+                setWalletFeedback(null);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-light-primary bg-light-surface text-light-primary px-3 py-1 font-label text-label-sm hover:bg-light-secondary-container cursor-pointer"
+          >
+            <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              {connectedWallet
+                ? `Usar Varial (${shortenStellarKey(connectedWallet, 4, 4)})`
+                : "Autocompletar con Varial Wallet"}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <input
+            type="text"
+            spellCheck={false}
+            autoComplete="off"
+            value={walletDraft}
+            onChange={(e) => {
+              setWalletDraft(e.target.value);
+              setWalletFeedback(null);
+            }}
+            placeholder="G... (dirección pública Stellar donde Trustless Work liberará cada hito en USDC)"
+            className={`flex-1 min-w-[260px] rounded bg-light-surface border px-3 py-2 font-mono text-label-sm focus:outline-none ${
+              isStellarSecretKey(walletDraft)
+                ? "border-light-error"
+                : "border-light-outline"
+            }`}
+          />
+          <button
+            type="button"
+            disabled={savingWallet || !walletDraft.trim()}
+            onClick={() => void handleSaveProjectWallet()}
+            className="inline-flex items-center gap-1.5 rounded-full bg-light-primary text-light-on-primary px-4 py-2 font-label text-label-sm hover:bg-light-secondary disabled:opacity-50 cursor-pointer"
+          >
+            <Save className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{savingWallet ? "Guardando..." : "Guardar cuenta receptora"}</span>
+          </button>
+        </div>
+
+        {isStellarSecretKey(walletDraft) && (
+          <p
+            role="alert"
+            className="inline-flex items-center gap-1.5 rounded bg-light-error-container text-light-on-error-container px-3 py-2 font-label text-label-sm"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              ¡Cuidado! Pegaste una llave secreta (S...). Bórrala y escribe solo tu
+              dirección pública (G...).
+            </span>
+          </p>
+        )}
+
+        {walletFeedback && (
+          <p
+            role={walletFeedback.kind === "err" ? "alert" : "status"}
+            className={`rounded px-3 py-2 font-label text-label-sm ${
+              walletFeedback.kind === "ok"
+                ? "bg-light-surface-container-high text-light-primary"
+                : "bg-light-error-container text-light-on-error-container"
+            }`}
+          >
+            {walletFeedback.text}
+          </p>
+        )}
+
+        {connectedWallet && (!accountExists || !hasUsdcTrustline) && (
+          <div className="rounded-md bg-light-surface border border-light-primary px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <span className="font-body text-label-sm text-light-on-surface">
+              {!accountExists
+                ? "Tu cuenta Stellar aún debe activarse antes de recibir desembolsos."
+                : "Tu cuenta conectada aún no tiene habilitado el activo USDC para recibir pagos del escrow."}
+            </span>
+            {!accountExists ? (
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void fundXlmFriendbot()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-light-primary text-light-on-primary px-3.5 py-1.5 font-label text-label-sm hover:bg-light-secondary disabled:opacity-50 cursor-pointer"
+              >
+                <span>Activar cuenta Stellar</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void enableUsdcTrustline()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-light-primary text-light-on-primary px-3.5 py-1.5 font-label text-label-sm hover:bg-light-secondary disabled:opacity-50 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Habilitar recepción de USDC</span>
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Integración real Trustless Work V1 · Stellar Testnet + Comprobantes */}
+      <TrustlessWorkEscrowPanel
+        mode="microfundacion"
+        defaultTitle={project.title}
+        defaultEngagementId={project.code}
+        defaultGoalCop={project.goalCop}
+        defaultReceiverAddress={walletDraft || project.receivingWalletAddress || ""}
+        recipientOrgCode={MICRO_ORGANIZATION_PROFILE.sealCode}
+        recipientOrgName={project.organizationName}
+      />
     </div>
   );
 }

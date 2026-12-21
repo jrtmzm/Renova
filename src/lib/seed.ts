@@ -174,5 +174,7 @@ export function createSeedDatabase(): AppDatabase {
         createdAt: "2026-12-15T11:30:00.000Z",
       },
     ],
+    receipts: [],
+    messages: [],
   };
 }

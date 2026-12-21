@@ -38,7 +38,12 @@ const EMAIL_REGEX = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const COLOMBIAN_ID_REGEX = /\b(CC|TI|CE|NIT|RUT|RC)\s*[:#-]?\s*\d{5,12}\b/i;
 const PHONE_REGEX = /(?:\+57[\s-]?)?\b3\d{2}[\s-]?\d{3}[\s-]?\d{4}\b/;
 const STELLAR_ADDRESS_REGEX = /^[GC][A-Z2-7]{55}$/;
+const STELLAR_SECRET_KEY_REGEX = /\bS[A-Z2-7]{55}\b/;
 const HEX_64_REGEX = /^(?:sha256:)?[a-f0-9]{64}$/i;
+
+export function isStellarSecretKey(value: string): boolean {
+  return STELLAR_SECRET_KEY_REGEX.test(value.trim());
+}
 
 function isForbiddenPiiKey(key: string): boolean {
   const normalized = key.replace(/[\s_-]/g, "").toLowerCase();
@@ -63,6 +68,11 @@ function inspectValue(value: unknown, path: string): void {
   if (typeof value === "string") {
     const trimmed = value.trim();
     if (!trimmed) return;
+    if (STELLAR_SECRET_KEY_REGEX.test(trimmed)) {
+      throw new Error(
+        `Bloqueo crítico de seguridad: se detectó una llave secreta Stellar (S...) en "${path}". Nunca envíes ni guardes llaves privadas.`,
+      );
+    }
     if (STELLAR_ADDRESS_REGEX.test(trimmed) || HEX_64_REGEX.test(trimmed)) {
       return;
     }

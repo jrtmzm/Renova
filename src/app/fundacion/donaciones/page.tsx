@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { formatCop } from "@/data/fundacionMock";
 import { useFoundationStore } from "@/components/fundacion/FoundationStore";
+import { TrustlessWorkEscrowPanel } from "@/components/stellar/TrustlessWorkEscrowPanel";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
 
@@ -234,6 +235,8 @@ export default function DonacionesPage() {
           </button>
         </div>
       </section>
+
+      <TrustlessWorkEscrowPanel mode="fundacion" />
 
       <aside className="rounded-lg bg-light-secondary-container border border-light-primary-container p-gutter-lg flex items-start gap-gutter-md">
         <LockKeyhole

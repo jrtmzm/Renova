@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { StellarWalletProvider } from "@/components/stellar/StellarWalletProvider";
 
 export const metadata: Metadata = {
   title: "Plataforma RENOVA — Reciclando Sonrisas",
@@ -38,9 +39,11 @@ export default function RootLayout({
         >
           Saltar al contenido principal
         </a>
-        <div className="min-h-screen w-full max-w-full min-w-0 flex flex-col overflow-x-hidden app-concrete-surface">
-          {children}
-        </div>
+        <StellarWalletProvider>
+          <div className="min-h-screen w-full max-w-full min-w-0 flex flex-col overflow-x-hidden app-concrete-surface">
+            {children}
+          </div>
+        </StellarWalletProvider>
       </body>
     </html>
   );

@@ -20,6 +20,10 @@ import {
   formatCop,
 } from "@/data/fundacionMock";
 import { useFoundationStore } from "@/components/fundacion/FoundationStore";
+import {
+  FoundationMessageComposer,
+  type ApprovedMessageRecipient,
+} from "@/components/messages/FoundationMessageComposer";
 
 function normalizeText(value: string): string {
   return value
@@ -59,6 +63,18 @@ export default function CampanasPage() {
         normalizeText(c.territory).includes(q),
     );
   }, [campaigns, searchQuery]);
+  const approvedRecipients = useMemo<ApprovedMessageRecipient[]>(() => {
+    return campaigns
+      .filter((c) => c.status === "publicada" || c.status === "finalizada")
+      .map((c, idx) => ({
+        orgCode: c.orgCode || `RNV-2026-${String(20 + idx).padStart(3, "0")}`,
+        orgName: c.organization,
+        projectCode: c.id.toUpperCase(),
+        projectTitle: c.title,
+        approved: true,
+      }));
+  }, [campaigns]);
+
   const isLocked =
     selectedCampaign?.status === "publicada" ||
     selectedCampaign?.status === "finalizada";
@@ -357,6 +373,8 @@ export default function CampanasPage() {
           </article>
         ))}
       </section>
+
+      <FoundationMessageComposer recipients={approvedRecipients} embedded />
 
       {selectedCampaign && (
         <div

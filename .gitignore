@@ -27,7 +27,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local off-chain storage (never commit personal data or evidence uploads)
+# local off-chain storage (never commit personal data, security hashes, or evidence uploads)
 /data/db.json
+/data/security.json
+/data/*.tmp
 /public/uploads/*
 !/public/uploads/.gitkeep

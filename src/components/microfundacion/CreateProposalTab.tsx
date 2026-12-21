@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowRight,
   BadgeCheck,
   CheckCircle2,
@@ -14,9 +15,11 @@ import {
   RotateCcw,
   Save,
   Send,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
+  Wallet,
 } from "lucide-react";
 import { ProposalAgentPanel } from "@/components/ProposalAgentPanel";
 import {
@@ -24,7 +27,16 @@ import {
   buildMilestonesSummaryText,
   type ProposalFormDraft,
 } from "@/lib/renovaAgent";
-import { formatCop, validateCampaignMilestones } from "@/lib/privacy";
+import {
+  formatCop,
+  isStellarSecretKey,
+  validateCampaignMilestones,
+} from "@/lib/privacy";
+import {
+  shortenStellarKey,
+  STELLAR_PUBLIC_KEY_REGEX,
+} from "@/lib/trustlessWork";
+import { useStellarWallet } from "@/components/stellar/StellarWalletProvider";
 import type { ProposedMilestone, PublicOrganization } from "@/lib/types";
 import {
   MICRO_ORGANIZATION_PROFILE,
@@ -88,6 +100,8 @@ export function CreateProposalTab({
   onGoToProjects,
 }: CreateProposalTabProps) {
   const router = useRouter();
+  const { address: connectedWallet, connectWallet, connecting } =
+    useStellarWallet();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [name, setName] = useState(
@@ -96,6 +110,7 @@ export function CreateProposalTab({
   const [contactEmail, setContactEmail] = useState(
     "contacto@colectivoecomanglar.org",
   );
+  const [receivingWalletAddress, setReceivingWalletAddress] = useState("");
   const [actionLine, setActionLine] = useState<string>(ACTION_LINES[0]);
   const [municipality, setMunicipality] = useState(
     MICRO_ORGANIZATION_PROFILE.municipality,
@@ -127,6 +142,7 @@ export function CreateProposalTab({
       const parsed = JSON.parse(saved) as {
         name?: string;
         contactEmail?: string;
+        receivingWalletAddress?: string;
         actionLine?: string;
         municipality?: string;
         estimatedGoalCop?: string;
@@ -136,6 +152,9 @@ export function CreateProposalTab({
       };
       if (parsed.name) setName(parsed.name);
       if (parsed.contactEmail) setContactEmail(parsed.contactEmail);
+      if (parsed.receivingWalletAddress && !isStellarSecretKey(parsed.receivingWalletAddress)) {
+        setReceivingWalletAddress(parsed.receivingWalletAddress);
+      }
       if (parsed.actionLine) setActionLine(parsed.actionLine);
       if (parsed.municipality) setMunicipality(parsed.municipality);
       if (parsed.estimatedGoalCop) setEstimatedGoalCop(parsed.estimatedGoalCop);
@@ -150,6 +169,19 @@ export function CreateProposalTab({
       // Ignore storage errors
     }
   }, []);
+
+  const trimmedWallet = receivingWalletAddress.trim();
+  const walletIsSecretKey = isStellarSecretKey(trimmedWallet);
+  const walletIsValid =
+    !walletIsSecretKey && STELLAR_PUBLIC_KEY_REGEX.test(trimmedWallet);
+
+  const handleUseConnectedWallet = async () => {
+    setError(null);
+    const addr = connectedWallet ?? (await connectWallet());
+    if (addr && STELLAR_PUBLIC_KEY_REGEX.test(addr)) {
+      setReceivingWalletAddress(addr);
+    }
+  };
 
   const goalNumeric = parseCopNumber(estimatedGoalCop);
   const milestonesValidation = validateCampaignMilestones(
@@ -268,6 +300,7 @@ export function CreateProposalTab({
         JSON.stringify({
           name,
           contactEmail,
+          receivingWalletAddress: walletIsSecretKey ? "" : trimmedWallet,
           actionLine,
           municipality,
           estimatedGoalCop,
@@ -289,6 +322,20 @@ export function CreateProposalTab({
     if (!sealUnlocked) {
       setError(
         "Primero debes completar los 3 cursos obligatorios en Aprendizaje para desbloquear tu Sello RENOVA.",
+      );
+      return;
+    }
+
+    if (walletIsSecretKey) {
+      setError(
+        "¡Alerta de seguridad! Pegaste una llave secreta (S...). Borra ese valor e ingresa únicamente tu dirección pública Stellar que empieza por G.",
+      );
+      return;
+    }
+
+    if (!walletIsValid) {
+      setError(
+        "Debes ingresar la cuenta Stellar receptora (56 caracteres iniciando por G) donde se recibirán los desembolsos de Trustless Work.",
       );
       return;
     }
@@ -315,6 +362,7 @@ export function CreateProposalTab({
           estimatedGoalCop,
           municipality,
           initiativeSummary,
+          stellarPublicKey: trimmedWallet,
           ...(proposedMilestones.length > 0 ? { proposedMilestones } : {}),
         }),
       });
@@ -336,6 +384,7 @@ export function CreateProposalTab({
         actionLine,
         statusLabel: "Propuesta enviada · En revisión",
         escrowLabel: "Pendiente de apertura en Stellar",
+        receivingWalletAddress: trimmedWallet,
         subtitle:
           "Recibida por Fundación Reciclando Sonrisas · En validación de hitos",
         goalCop: goalNumeric > 0 ? goalNumeric : 1000000,
@@ -617,19 +666,103 @@ export function CreateProposalTab({
               </span>
             </div>
 
-            <label className="flex flex-col gap-gutter-xs max-w-xs">
-              <span className="font-label text-label-lg text-light-on-surface">
-                Meta total solicitada (COP)
-              </span>
-              <input
-                type="text"
-                required
-                value={estimatedGoalCop}
-                onChange={(e) => setEstimatedGoalCop(e.target.value)}
-                placeholder="$1.000.000"
-                className="rounded bg-light-surface-container-low border border-light-outline text-light-on-surface px-gutter-md py-gutter-sm font-mono text-body-md tabular-nums focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary-container"
-              />
-            </label>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-start">
+              <label className="md:col-span-4 flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-lg text-light-on-surface">
+                  Meta total solicitada (COP)
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={estimatedGoalCop}
+                  onChange={(e) => setEstimatedGoalCop(e.target.value)}
+                  placeholder="$1.000.000"
+                  className="rounded bg-light-surface-container-low border border-light-outline text-light-on-surface px-gutter-md py-gutter-sm font-mono text-body-md tabular-nums focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary-container"
+                />
+              </label>
+
+              <div className="md:col-span-8 flex flex-col gap-gutter-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="proposal-receiving-wallet"
+                    className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-on-surface"
+                  >
+                    <Wallet
+                      className="w-4 h-4 text-light-primary shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>Cuenta receptora de fondos (Wallet Stellar G...)</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void handleUseConnectedWallet()}
+                    disabled={connecting}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-light-primary bg-light-surface text-light-primary px-3 py-1 font-label text-label-sm hover:bg-light-secondary-container transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {connectedWallet
+                        ? `Usar Varial (${shortenStellarKey(connectedWallet, 4, 4)})`
+                        : connecting
+                          ? "Conectando..."
+                          : "Autocompletar con Varial Wallet"}
+                    </span>
+                  </button>
+                </div>
+
+                <input
+                  id="proposal-receiving-wallet"
+                  type="text"
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={receivingWalletAddress}
+                  onChange={(e) => {
+                    setReceivingWalletAddress(e.target.value);
+                    setError(null);
+                  }}
+                  placeholder="G... (56 caracteres — dirección pública Stellar para recibir USDC)"
+                  className={`rounded bg-light-surface-container-low border px-gutter-md py-gutter-sm font-mono text-label-lg text-light-on-surface focus:outline-none focus:ring-2 ${
+                    walletIsSecretKey
+                      ? "border-light-error focus:border-light-error focus:ring-light-error-container"
+                      : walletIsValid
+                        ? "border-light-secondary focus:border-light-primary focus:ring-light-primary-container"
+                        : "border-light-outline focus:border-light-primary focus:ring-light-primary-container"
+                  }`}
+                />
+
+                {walletIsSecretKey ? (
+                  <p
+                    role="alert"
+                    className="inline-flex items-start gap-1.5 rounded bg-light-error-container text-light-on-error-container px-3 py-2 font-label text-label-sm"
+                  >
+                    <AlertTriangle
+                      className="w-4 h-4 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      ¡Detente! Eso es una llave secreta (empieza por S). Bórrala
+                      de inmediato y pega únicamente tu dirección pública (empieza
+                      por G).
+                    </span>
+                  </p>
+                ) : walletIsValid ? (
+                  <p className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-secondary">
+                    <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Dirección pública válida. Trustless Work enviará cada hito
+                      aprobado a esta cuenta en USDC.
+                    </span>
+                  </p>
+                ) : (
+                  <p className="font-body text-label-sm text-light-on-surface-variant">
+                    A esta cuenta se liberará el dinero de cada hito aprobado en
+                    Trustless Work. Comparte solo tu dirección pública (G...), nunca
+                    tu llave secreta (S...).
+                  </p>
+                )}
+              </div>
+            </div>
 
             <div className="flex flex-col gap-gutter-md">
               {proposedMilestones.map((milestone, idx) => {
@@ -869,8 +1002,12 @@ export function CreateProposalTab({
                 ok: completedCoursesCount === 3,
               },
               {
+                label: "Cuenta Stellar receptora válida (G...)",
+                ok: walletIsValid,
+              },
+              {
                 label: "Hitos y entregables definidos",
-                ok: proposedMilestones.length > 0,
+                ok: proposedMilestones.length > 0 && milestonesValidation.valid,
               },
               {
                 label: "Presupuesto adjunto",

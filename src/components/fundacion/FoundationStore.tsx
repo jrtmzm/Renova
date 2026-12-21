@@ -22,9 +22,15 @@ interface AddDonationInput {
   amountCop: number;
 }
 
+export interface RevokedOrganizationRecord extends ApprovedOrganization {
+  revokedAt: string;
+  revokeReason: string;
+}
+
 interface FoundationStoreContextValue {
   organizations: OrganizationEvaluation[];
   approvedOrganizations: ApprovedOrganization[];
+  revokedOrganizations: RevokedOrganizationRecord[];
   campaigns: CampaignProposal[];
   donations: DonationRecord[];
   evidences: EvidenceSubmission[];
@@ -32,6 +38,10 @@ interface FoundationStoreContextValue {
     id: string,
     nextStatus: "aprobada" | "refuerzo",
   ) => OrganizationEvaluation | null;
+  revokeOrganizationSeal: (
+    id: string,
+    reason: string,
+  ) => RevokedOrganizationRecord | null;
   saveCampaignMilestones: (
     campaignId: string,
     milestones: CampaignMilestone[],
@@ -67,6 +77,9 @@ export function FoundationStoreProvider({
   const [approvedOrganizations, setApprovedOrganizations] = useState<
     ApprovedOrganization[]
   >(APPROVED_ORGANIZATIONS);
+  const [revokedOrganizations, setRevokedOrganizations] = useState<
+    RevokedOrganizationRecord[]
+  >([]);
   const [campaigns, setCampaigns] =
     useState<CampaignProposal[]>(INITIAL_CAMPAIGNS);
   const [donations, setDonations] =
@@ -123,6 +136,51 @@ export function FoundationStoreProvider({
     }
 
     return targetOrg;
+  };
+
+  const revokeOrganizationSeal = (
+    id: string,
+    reason: string,
+  ): RevokedOrganizationRecord | null => {
+    const target = approvedOrganizations.find((a) => a.id === id);
+    if (!target) return null;
+
+    const revokedEntry: RevokedOrganizationRecord = {
+      ...target,
+      revokedAt: formatTodayShort(),
+      revokeReason: reason.trim(),
+    };
+
+    setApprovedOrganizations((prev) => prev.filter((a) => a.id !== id));
+    setRevokedOrganizations((prev) => [revokedEntry, ...prev]);
+
+    // Actualizar también el listado de evaluación para que refleje el estado de refuerzo sin sello activo
+    setOrganizations((prev) => {
+      const exists = prev.some((o) => o.name === target.name);
+      if (exists) {
+        return prev.map((o) =>
+          o.name === target.name
+            ? { ...o, status: "refuerzo", selloHash: undefined }
+            : o,
+        );
+      }
+      return [
+        {
+          id: `org-rev-${Date.now()}`,
+          name: target.name,
+          territory: target.territory,
+          axis: target.axis,
+          marketingProgress: 100,
+          projectsProgress: 100,
+          accountingProgress: 100,
+          testDate: formatTodayShort(),
+          status: "refuerzo",
+        },
+        ...prev,
+      ];
+    });
+
+    return revokedEntry;
   };
 
   const saveCampaignMilestones = (
@@ -199,10 +257,12 @@ export function FoundationStoreProvider({
       value={{
         organizations,
         approvedOrganizations,
+        revokedOrganizations,
         campaigns,
         donations,
         evidences,
         decideOrganization,
+        revokeOrganizationSeal,
         saveCampaignMilestones,
         issueDonationCertificate,
         fundDonationEscrow,

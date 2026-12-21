@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
@@ -14,9 +15,11 @@ import {
   FolderCheck,
   FolderClock,
   Search,
+  ShieldOff,
   Users,
   X,
 } from "lucide-react";
+import type { ApprovedOrganization } from "@/data/fundacionMock";
 import { useFoundationStore } from "@/components/fundacion/FoundationStore";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
@@ -67,7 +70,11 @@ function normalizeText(value: string): string {
 }
 
 export default function OrganizacionesAprobadasPage() {
-  const { approvedOrganizations } = useFoundationStore();
+  const {
+    approvedOrganizations,
+    revokedOrganizations,
+    revokeOrganizationSeal,
+  } = useFoundationStore();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [searchQuery, setSearchQuery] = useState("");
@@ -76,6 +83,11 @@ export default function OrganizacionesAprobadasPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastVisible, setToastVisible] = useState(false);
+  const [revokingOrg, setRevokingOrg] = useState<ApprovedOrganization | null>(
+    null,
+  );
+  const [revokeReason, setRevokeReason] = useState("");
+  const [revokeError, setRevokeError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -154,6 +166,27 @@ export default function OrganizacionesAprobadasPage() {
     } catch {
       // Clipboard API unavailable
     }
+  };
+
+  const handleConfirmRevoke = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!revokingOrg) return;
+    if (revokeReason.trim().length < 8) {
+      setRevokeError(
+        "Indica un motivo claro de revocación (mínimo 8 caracteres).",
+      );
+      return;
+    }
+    const revoked = revokeOrganizationSeal(revokingOrg.id, revokeReason);
+    if (revoked) {
+      setToastVisible(false);
+      setToastMessage(
+        `Sello RENOVA de ${revoked.name} revocado. La organización pasó a estado de refuerzo.`,
+      );
+    }
+    setRevokingOrg(null);
+    setRevokeReason("");
+    setRevokeError(null);
   };
 
   const totalItems = filteredAndSortedOrgs.length;
@@ -277,14 +310,15 @@ export default function OrganizacionesAprobadasPage() {
 
       <section className="rounded-lg bg-light-surface border border-light-outline-variant overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] table-fixed text-left border-collapse">
+          <table className="w-full min-w-[1020px] table-fixed text-left border-collapse">
             <colgroup>
-              <col className="w-[30%]" />
+              <col className="w-[26%]" />
               <col className="w-[16%]" />
-              <col className="w-[16%]" />
-              <col className="w-[12%]" />
-              <col className="w-[13%]" />
-              <col className="w-[13%]" />
+              <col className="w-[14%]" />
+              <col className="w-[10%]" />
+              <col className="w-[10%]" />
+              <col className="w-[10%]" />
+              <col className="w-[14%]" />
             </colgroup>
             <thead>
               <tr className="bg-light-surface-container border-b border-light-outline-variant">
@@ -386,13 +420,18 @@ export default function OrganizacionesAprobadasPage() {
                     {renderSortIcon("activeProjectsCount")}
                   </button>
                 </th>
+                <th
+                  className={`px-gutter-md py-gutter-md font-label text-label-sm text-light-on-surface text-center ${COL_DIVIDER_TH}`}
+                >
+                  Gestión de sello
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant">
               {visibleOrgs.length === 0 && (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-light-on-surface-variant"
                   >
                     No se encontraron organizaciones con ese nombre.
@@ -466,7 +505,7 @@ export default function OrganizacionesAprobadasPage() {
                       <span>{org.completedProjectsCount}</span>
                     </span>
                   </td>
-                  <td className={`px-gutter-lg py-gutter-md text-center ${COL_DIVIDER_TD}`}>
+                  <td className={`px-gutter-md py-gutter-md text-center ${COL_DIVIDER_TD}`}>
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-label-sm tabular-nums ${
                         org.activeProjectsCount > 0
@@ -477,6 +516,20 @@ export default function OrganizacionesAprobadasPage() {
                       <FolderClock className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{org.activeProjectsCount}</span>
                     </span>
+                  </td>
+                  <td className={`px-gutter-md py-gutter-md text-center ${COL_DIVIDER_TD}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRevokingOrg(org);
+                        setRevokeReason("");
+                        setRevokeError(null);
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full border border-light-error/40 bg-light-error-container/50 text-light-on-error-container px-3 py-1.5 font-label text-[12px] hover:bg-light-error-container transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-error"
+                    >
+                      <ShieldOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Revocar sello</span>
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -559,6 +612,136 @@ export default function OrganizacionesAprobadasPage() {
           </div>
         </div>
       </section>
+
+      {revokedOrganizations.length > 0 && (
+        <section className="rounded-lg bg-light-surface border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+          <div className="flex items-center gap-2">
+            <ShieldOff className="w-4 h-4 text-light-error shrink-0" aria-hidden="true" />
+            <h2 className="font-headline text-title-lg text-light-on-surface">
+              Sellos RENOVA revocados ({revokedOrganizations.length})
+            </h2>
+          </div>
+          <div className="divide-y divide-light-outline-variant">
+            {revokedOrganizations.map((item) => (
+              <div
+                key={`${item.id}-${item.revokedAt}`}
+                className="py-2.5 flex flex-wrap items-start justify-between gap-2"
+              >
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-title text-label-lg font-semibold text-light-on-surface">
+                    {item.name}
+                  </span>
+                  <span className="font-body text-label-sm text-light-on-surface-variant">
+                    Motivo: {item.revokeReason}
+                  </span>
+                </div>
+                <span className="rounded-full bg-light-error-container text-light-on-error-container px-3 py-0.5 font-mono text-[12px]">
+                  Revocado · {item.revokedAt}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {revokingOrg && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="revoke-seal-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setRevokingOrg(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/50 p-gutter-md"
+        >
+          <form
+            onSubmit={handleConfirmRevoke}
+            className="w-full max-w-md rounded-xl bg-light-surface border border-light-outline-variant shadow-[0_12px_32px_rgba(15,31,24,0.2)] p-gutter-lg flex flex-col gap-gutter-md"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-light-outline-variant pb-gutter-sm">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-full bg-light-error-container flex items-center justify-center shrink-0">
+                  <AlertTriangle
+                    className="w-4 h-4 text-light-on-error-container"
+                    aria-hidden="true"
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-label text-[11px] uppercase tracking-wide text-light-error">
+                    Acción de gobernanza
+                  </span>
+                  <h3
+                    id="revoke-seal-modal-title"
+                    className="font-headline text-title-lg text-light-on-surface"
+                  >
+                    Revocar Sello RENOVA
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRevokingOrg(null)}
+                aria-label="Cerrar confirmación de revocación"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="font-body text-label-sm text-light-on-surface">
+              Vas a revocar el Sello RENOVA (
+              <span className="font-mono">{revokingOrg.selloHash}</span>) de{" "}
+              <strong>{revokingOrg.name}</strong>. La organización perderá la
+              habilitación para postular nuevas propuestas y volverá a estado de
+              refuerzo hasta superar una nueva verificación.
+            </p>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">
+                Motivo de la revocación (obligatorio)
+              </span>
+              <textarea
+                rows={3}
+                required
+                minLength={8}
+                value={revokeReason}
+                onChange={(e) => {
+                  setRevokeReason(e.target.value);
+                  setRevokeError(null);
+                }}
+                placeholder="Ej. Inconsistencias en soportes contables del último hito o incumplimiento de compromisos."
+                className="rounded border border-light-outline bg-light-surface-container-low px-3 py-2 font-body text-label-sm text-light-on-surface focus:border-light-error focus:outline-none"
+              />
+            </label>
+
+            {revokeError && (
+              <p
+                role="alert"
+                className="rounded bg-light-error-container text-light-on-error-container px-3 py-2 font-label text-label-sm"
+              >
+                {revokeError}
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setRevokingOrg(null)}
+                className="rounded-full border border-light-outline px-4 py-2 font-label text-label-sm text-light-primary hover:bg-light-surface-container cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-full bg-light-error text-white px-4 py-2 font-label text-label-sm hover:opacity-90 cursor-pointer"
+              >
+                <ShieldOff className="w-4 h-4" aria-hidden="true" />
+                <span>Confirmar revocación</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {toastMessage && (
         <div

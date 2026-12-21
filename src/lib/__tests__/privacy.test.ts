@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   assertNoPiiPayload,
   copToUsdc,
+  isStellarSecretKey,
   sha256Hex,
   stripOrganizationPii,
   usdcToCop,
@@ -85,6 +86,19 @@ describe("assertNoPiiPayload", () => {
     assert.throws(() =>
       assertNoPiiPayload({ child_name: "Ana" }),
     );
+  });
+
+  it("blocks Stellar secret keys (S...) in payloads and detects them cleanly", () => {
+    const fakeSecret =
+      "SBGWSG6BTNCKCOB3DIFBGCVMUPQFYPA2G4O34RMTB343OYPXU5DJDVMN";
+    assert.equal(isStellarSecretKey(fakeSecret), true);
+    assert.equal(
+      isStellarSecretKey(
+        "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      ),
+      false,
+    );
+    assert.throws(() => assertNoPiiPayload({ receiver: fakeSecret }));
   });
 });
 

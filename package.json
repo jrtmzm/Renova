@@ -12,9 +12,11 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/__tests__/privacy.test.ts src/lib/__tests__/renovaAgent.test.ts"
+    "test": "node --test src/lib/__tests__/privacy.test.ts src/lib/__tests__/renovaAgent.test.ts src/lib/__tests__/trustlessWork.test.ts src/lib/__tests__/foundationAuth.test.ts"
   },
   "dependencies": {
+    "@stellar/freighter-api": "^6.0.2",
+    "@stellar/stellar-sdk": "^17.5.0",
     "lucide-react": "^0.511.0",
     "next": "15.3.3",
     "react": "19.1.0",

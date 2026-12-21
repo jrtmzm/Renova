@@ -93,6 +93,8 @@ export interface Campaign {
   releasedCop: number;
   status: CampaignStatus;
   escrowContractId?: string;
+  /** Public Stellar receiving address (G...) for the micro-foundation. Never store S... keys. */
+  receivingWalletAddress?: string;
   milestones: Milestone[];
   createdAt: string;
 }
@@ -108,6 +110,60 @@ export interface LedgerMovement {
   status: LedgerStatus;
   hash: string;
   txHash?: string;
+  receiptId?: string;
+  createdAt: string;
+}
+
+export type EscrowReceiptAction =
+  | "verify"
+  | "deploy"
+  | "fund"
+  | "evidence"
+  | "approve"
+  | "release";
+
+export interface EscrowReceipt {
+  id: string;
+  action: EscrowReceiptAction;
+  campaignId: string;
+  projectCode: string;
+  projectTitle: string;
+  recipientOrgCode: string;
+  recipientOrgName: string;
+  contractId: string;
+  txHash?: string;
+  milestoneIndex?: number;
+  milestoneTitle?: string;
+  amountUsdc: number;
+  amountCop: number;
+  signerAddress?: string;
+  receiverAddress?: string;
+  evidenceHash?: string;
+  milestonesSummary?: Array<{
+    order: number;
+    title: string;
+    amountUsdc: number;
+    amountCop: number;
+  }>;
+  network: "TESTNET" | "MAINNET";
+  status: "CONFIRMED" | "PENDING";
+  authorizedByPassword: boolean;
+  createdAt: string;
+}
+
+/** Strictly off-chain private 1-to-1 messages between Fundación and a single Micro-Foundation. */
+export interface PrivateMessage {
+  id: string;
+  recipientOrgCode: string;
+  recipientOrgName: string;
+  projectCode: string;
+  projectTitle: string;
+  senderRole: "FUNDACION" | "MICROFUNDACION";
+  senderName: string;
+  subject: string;
+  body: string;
+  relatedReceiptId?: string;
+  readAt?: string;
   createdAt: string;
 }
 
@@ -116,4 +172,6 @@ export interface AppDatabase {
   organizations: Organization[];
   campaigns: Campaign[];
   ledger: LedgerMovement[];
+  receipts: EscrowReceipt[];
+  messages: PrivateMessage[];
 }

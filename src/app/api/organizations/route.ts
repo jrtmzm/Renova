@@ -1,10 +1,23 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { dbRepository } from "@/lib/storage/repository";
-import { stripOrganizationPii } from "@/lib/privacy";
+import { isStellarSecretKey, stripOrganizationPii } from "@/lib/privacy";
 import { buildDefaultModules } from "@/lib/seed";
 import { ProposedMilestoneSchema } from "@/lib/renovaAgent";
+import { STELLAR_PUBLIC_KEY_REGEX } from "@/lib/trustlessWork";
 import type { Organization } from "@/lib/types";
+
+const StellarReceivingAddressSchema = z
+  .string()
+  .trim()
+  .refine((val) => !isStellarSecretKey(val), {
+    message:
+      "¡Seguridad crítica! Pegaste una llave secreta (S...). Nunca compartas tu llave privada; usa solo tu dirección pública Stellar (G...).",
+  })
+  .refine((val) => val === "" || STELLAR_PUBLIC_KEY_REGEX.test(val), {
+    message:
+      "La cuenta receptora debe ser una dirección pública Stellar válida (56 caracteres iniciando por G).",
+  });
 
 const CreateOrganizationSchema = z.object({
   name: z
@@ -24,7 +37,24 @@ const CreateOrganizationSchema = z.object({
     .min(10, "Describe la iniciativa e hitos propuestos (mínimo 10 caracteres).")
     .max(2500),
   municipality: z.string().trim().max(80).optional(),
+  stellarPublicKey: StellarReceivingAddressSchema.optional(),
   proposedMilestones: z.array(ProposedMilestoneSchema).max(6).optional(),
+});
+
+const UpdateWalletSchema = z.object({
+  organizationId: z.string().trim().min(2).max(80).optional(),
+  orgCode: z.string().trim().min(2).max(60).optional(),
+  stellarPublicKey: z
+    .string()
+    .trim()
+    .refine((val) => !isStellarSecretKey(val), {
+      message:
+        "¡Seguridad crítica! Pegaste una llave secreta (S...). Ingresa únicamente tu dirección pública Stellar (G...).",
+    })
+    .refine((val) => STELLAR_PUBLIC_KEY_REGEX.test(val), {
+      message:
+        "Ingresa una dirección pública Stellar válida (56 caracteres iniciando por G).",
+    }),
 });
 
 function parseCopAmount(raw: number | string): number {
@@ -81,7 +111,7 @@ export async function POST(request: Request) {
       estimatedGoalCop,
       initiativeSummary: parsed.data.initiativeSummary,
       municipality: parsed.data.municipality || "Atlántico",
-      stellarPublicKey: "",
+      stellarPublicKey: parsed.data.stellarPublicKey || "",
       modules: buildDefaultModules([]),
       renovaSeal: {
         status: "PENDING",
@@ -101,4 +131,50 @@ export async function POST(request: Request) {
     { organization: stripOrganizationPii(created) },
     { status: 201 },
   );
+}
+
+export async function PATCH(request: Request) {
+  const body = await request.json().catch(() => null);
+  const parsed = UpdateWalletSchema.safeParse(body);
+
+  if (!parsed.success) {
+    return NextResponse.json(
+      {
+        error:
+          parsed.error.issues[0]?.message ||
+          "Dirección pública Stellar inválida.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const updated = await dbRepository.update((db) => {
+    const cleanCode = parsed.data.orgCode?.replace(/^#/, "").toUpperCase();
+    const org =
+      db.organizations.find(
+        (o) =>
+          (parsed.data.organizationId && o.id === parsed.data.organizationId) ||
+          (cleanCode && o.code.replace(/^#/, "").toUpperCase() === cleanCode),
+      ) ?? db.organizations[0];
+
+    if (!org) return null;
+    org.stellarPublicKey = parsed.data.stellarPublicKey;
+
+    const linkedCampaign = db.campaigns.find((c) => c.organizationId === org.id);
+    if (linkedCampaign) {
+      linkedCampaign.receivingWalletAddress = parsed.data.stellarPublicKey;
+    }
+    return org;
+  });
+
+  if (!updated) {
+    return NextResponse.json(
+      { error: "Organización no encontrada." },
+      { status: 404 },
+    );
+  }
+
+  return NextResponse.json({
+    organization: stripOrganizationPii(updated),
+  });
 }

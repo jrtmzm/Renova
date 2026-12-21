@@ -6,11 +6,13 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  ExternalLink,
   ShieldCheck,
   Vault,
 } from "lucide-react";
 import type { LedgerMovement, LedgerStatus } from "@/lib/types";
 import { formatCop } from "@/lib/privacy";
+import { stellarExpertTxUrl } from "@/lib/trustlessWork";
 
 type FilterValue = "ALL" | LedgerStatus;
 
@@ -301,7 +303,6 @@ export function TransparencyTable({ entries }: { entries: LedgerMovement[] }) {
                     >
                       <StatusIcon kind={meta.icon} />
                     </span>
-
                     <div className="flex flex-col gap-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-gutter-xs">
                         <span
@@ -341,6 +342,20 @@ export function TransparencyTable({ entries }: { entries: LedgerMovement[] }) {
                             />
                           )}
                         </button>
+                        {row.txHash && (
+                          <a
+                            href={stellarExpertTxUrl(row.txHash)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-md border border-light-outline-variant bg-light-surface-container-low px-2 py-0.5 font-label text-label-sm text-light-secondary hover:border-light-primary hover:text-light-primary transition-colors duration-150"
+                          >
+                            <span>Stellar Expert</span>
+                            <ExternalLink
+                              className="w-3.5 h-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                          </a>
+                        )}
                       </div>
                     </div>
                   </div>

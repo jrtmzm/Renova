@@ -44,6 +44,8 @@ export interface MicroFoundationProfile {
   representativeName: string;
   email: string;
   phone: string;
+  /** Public Stellar receiving address (G...) for USDC escrow payouts. */
+  receivingWalletAddress?: string;
   meetingPoint: string;
   socials: {
     instagram: string;
@@ -112,6 +114,8 @@ export interface MicroProject {
   actionLine: string;
   statusLabel: string;
   escrowLabel: string;
+  /** Public Stellar receiving address (G...) where milestone funds are released. */
+  receivingWalletAddress?: string;
   subtitle: string;
   goalCop: number;
   raisedCop: number;

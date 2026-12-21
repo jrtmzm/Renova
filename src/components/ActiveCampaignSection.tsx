@@ -1,16 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
   CheckCircle2,
   Clock,
+  ExternalLink,
+  Loader2,
   Lock,
   LockOpen,
   ReceiptText,
 } from "lucide-react";
 import type { Campaign, MilestoneStatus } from "@/lib/types";
 import { copToUsdc, formatCop, formatUsdc } from "@/lib/privacy";
+import { useStellarWallet } from "@/components/stellar/StellarWalletProvider";
+import { WalletStatusBar } from "@/components/stellar/WalletStatusBar";
+import {
+  shortenStellarKey,
+  stellarExpertContractUrl,
+  stellarExpertTxUrl,
+} from "@/lib/trustlessWork";
 
 const AMOUNTS = [50000, 100000, 250000];
 
@@ -117,8 +128,78 @@ function CampaignBanner() {
 }
 
 export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
+  const router = useRouter();
+  const { address, connectWallet, signAndSendXdr } = useStellarWallet();
   const [selectedAmount, setSelectedAmount] = useState(100000);
-  const [donated, setDonated] = useState(false);
+  const [funding, setFunding] = useState(false);
+  const [fundResult, setFundResult] = useState<{
+    kind: "ok" | "err";
+    text: string;
+    txHash?: string;
+  } | null>(null);
+
+  const handleDonate = async () => {
+    setFundResult(null);
+
+    if (!campaign.escrowContractId) {
+      setFundResult({
+        kind: "err",
+        text: "Primero despliega el contrato de custodia en /fundacion/donaciones para habilitar donaciones.",
+      });
+      return;
+    }
+
+    const activeAddress = address ?? (await connectWallet());
+    if (!activeAddress) return;
+
+    setFunding(true);
+    try {
+      const amountUsdc = copToUsdc(selectedAmount);
+      const res = await fetch("/api/trustless-work/fund", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contractId: campaign.escrowContractId,
+          signer: activeAddress,
+          amount: amountUsdc,
+        }),
+      });
+      const json = (await res.json()) as {
+        unsignedTransaction?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.unsignedTransaction) {
+        throw new Error(
+          json.error || "No se pudo preparar la donación en Trustless Work.",
+        );
+      }
+
+      const tx = await signAndSendXdr(json.unsignedTransaction, {
+        action: "fund",
+        campaignId: campaign.id,
+        contractId: campaign.escrowContractId,
+        title: campaign.title,
+        amountCop: selectedAmount,
+      });
+
+      setFundResult({
+        kind: "ok",
+        text: `¡Donación confirmada! ${formatCop(selectedAmount)} (${formatUsdc(amountUsdc)}) protegidos en custodia.`,
+        txHash: tx.txHash,
+      });
+      router.refresh();
+    } catch (err) {
+      setFundResult({
+        kind: "err",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Error al procesar la donación con Trustless Work.",
+      });
+    } finally {
+      setFunding(false);
+    }
+  };
 
   const progressPct =
     campaign.goalCop > 0
@@ -289,7 +370,7 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                         aria-pressed={selected}
                         onClick={() => {
                           setSelectedAmount(amount);
-                          setDonated(false);
+                          setFundResult(null);
                         }}
                         className={`min-h-11 rounded-md border py-gutter-sm font-mono text-mono-md transition-colors duration-150 ease-out tabular-nums cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
                           selected
@@ -323,22 +404,75 @@ export function ActiveCampaignSection({ campaign }: { campaign: Campaign }) {
                 </p>
               </div>
 
+              <WalletStatusBar compact />
+
+              {campaign.escrowContractId ? (
+                <div className="rounded-md bg-light-surface-container-high border border-light-primary-container px-gutter-md py-2 flex items-center justify-between gap-2">
+                  <span className="font-label text-label-sm text-light-primary">
+                    Escrow activo:
+                  </span>
+                  <a
+                    href={stellarExpertContractUrl(campaign.escrowContractId)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-label-sm text-light-primary underline"
+                  >
+                    <span>{shortenStellarKey(campaign.escrowContractId, 6, 5)}</span>
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              ) : (
+                <p className="font-body text-label-sm text-light-on-surface-variant">
+                  Aún sin contrato de custodia activo.{" "}
+                  <Link
+                    href="/fundacion/donaciones"
+                    className="font-semibold text-light-primary underline"
+                  >
+                    Configurar custodia en Portal Fundación
+                  </Link>
+                </p>
+              )}
+
               <footer className="flex flex-col gap-gutter-sm">
                 <button
                   type="button"
-                  onClick={() => setDonated(true)}
-                  className="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary cursor-pointer"
+                  onClick={() => void handleDonate()}
+                  disabled={funding}
+                  className="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-60 cursor-pointer"
                 >
-                  <LockOpen className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>Donar {formatCop(selectedAmount)} en custodia</span>
+                  {funding ? (
+                    <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
+                  ) : (
+                    <LockOpen className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {funding
+                      ? "Firmando con Varial Wallet..."
+                      : `Donar ${formatCop(selectedAmount)} en custodia`}
+                  </span>
                 </button>
-                {donated && (
-                  <p
-                    role="status"
-                    className="font-label text-label-sm text-light-secondary text-center"
+                {fundResult && (
+                  <div
+                    role={fundResult.kind === "err" ? "alert" : "status"}
+                    className={`rounded-md p-3 font-label text-label-sm text-center flex flex-col items-center gap-1 ${
+                      fundResult.kind === "ok"
+                        ? "bg-light-surface-container-high text-light-primary"
+                        : "bg-light-error-container text-light-on-error-container"
+                    }`}
                   >
-                    Aporte simulado registrado ({formatUsdc(copToUsdc(selectedAmount))}). La firma real con Varial Wallet y Trustless Work llega en los Incrementos 4 y 5.
-                  </p>
+                    <span>{fundResult.text}</span>
+                    {fundResult.txHash && (
+                      <a
+                        href={stellarExpertTxUrl(fundResult.txHash)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-mono underline"
+                      >
+                        <span>Ver transacción en Stellar Expert</span>
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
                 )}
               </footer>
             </article>

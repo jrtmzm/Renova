@@ -39,6 +39,8 @@ export interface CampaignMilestone {
 
 export interface CampaignProposal {
   id: string;
+  /** Unique organization seal code for private 1-to-1 messaging & receipts */
+  orgCode?: string;
   organization: string;
   title: string;
   territory: string;
@@ -277,7 +279,45 @@ export const APPROVED_ORGANIZATIONS: ApprovedOrganization[] = [
 
 export const INITIAL_CAMPAIGNS: CampaignProposal[] = [
   {
+    id: "camp-ecomanglar",
+    orgCode: "RNV-2026-084",
+    organization: "Colectivo EcoManglar",
+    title: "Vivero comunitario de mangle rojo en Puerto Colombia",
+    territory: "Puerto Colombia · Atlántico",
+    totalGoalCop: 1000000,
+    status: "publicada",
+    summary:
+      "Producción y siembra comunitaria de 500 plántulas de mangle rojo liderada por 18 familias pescadoras en Puerto Colombia.",
+    milestones: [
+      {
+        id: "m-eco-1",
+        title: "Hito 1 · Compra de insumos y adecuación del vivero",
+        proportionPct: 50,
+        amountCop: 500000,
+        deadline: "2027-01-15",
+        deliverable: "Facturas de insumos y fotos del vivero",
+      },
+      {
+        id: "m-eco-2",
+        title: "Hito 2 · Jornada de siembra de 500 plántulas",
+        proportionPct: 25,
+        amountCop: 250000,
+        deadline: "2027-01-28",
+        deliverable: "Listado de asistencia y fotos de campo",
+      },
+      {
+        id: "m-eco-3",
+        title: "Hito 3 · Monitoreo e informe final",
+        proportionPct: 25,
+        amountCop: 250000,
+        deadline: "2027-03-15",
+        deliverable: "Acta de cierre y reporte de supervivencia",
+      },
+    ],
+  },
+  {
     id: "camp-1",
+    orgCode: "RNV-2026-014",
     organization: "Grupo Juvenil EcoRitmo",
     title: "Tambores y equipo de sonido comunitario",
     territory: "Soledad · Atlántico",

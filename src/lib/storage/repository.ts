@@ -25,7 +25,17 @@ class LocalJsonRepository implements DataRepository {
   async read(): Promise<AppDatabase> {
     try {
       const raw = await fs.readFile(DB_PATH, "utf8");
-      return JSON.parse(raw) as AppDatabase;
+      const parsed = JSON.parse(raw) as Partial<AppDatabase>;
+      return {
+        foundationPublicKey: parsed.foundationPublicKey ?? "",
+        organizations: Array.isArray(parsed.organizations)
+          ? parsed.organizations
+          : [],
+        campaigns: Array.isArray(parsed.campaigns) ? parsed.campaigns : [],
+        ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],
+        receipts: Array.isArray(parsed.receipts) ? parsed.receipts : [],
+        messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+      };
     } catch {
       const seeded = createSeedDatabase();
       await this.write(seeded);

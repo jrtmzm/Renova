@@ -1,12 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
   CheckCircle2,
   Clock,
+  ExternalLink,
   HandHeart,
   Leaf,
+  Loader2,
   Lock,
   LockOpen,
   MapPin,
@@ -20,6 +24,13 @@ import {
 import type { Campaign, MilestoneStatus } from "@/lib/types";
 import type { CampaignProposal } from "@/data/fundacionMock";
 import { copToUsdc, formatCop, formatUsdc } from "@/lib/privacy";
+import { useStellarWallet } from "@/components/stellar/StellarWalletProvider";
+import { WalletStatusBar } from "@/components/stellar/WalletStatusBar";
+import {
+  shortenStellarKey,
+  stellarExpertContractUrl,
+  stellarExpertTxUrl,
+} from "@/lib/trustlessWork";
 
 type ProjectStatusLabel =
   | "En ejecución"
@@ -49,6 +60,7 @@ export interface ShowcaseProject {
   releasedCop: number;
   statusLabel: ProjectStatusLabel;
   bannerTheme: BannerTheme;
+  escrowContractId?: string;
   milestones: ShowcaseMilestone[];
 }
 
@@ -200,6 +212,7 @@ function mapProposalsToShowcase(
       releasedCop: activeCampaign.releasedCop,
       statusLabel: "En ejecución",
       bannerTheme: pickBannerTheme(activeCampaign.title),
+      escrowContractId: activeCampaign.escrowContractId,
       milestones: activeCampaign.milestones.map((m) => ({
         id: `${activeCampaign.id}-m-${m.index}`,
         title: m.title,
@@ -287,11 +300,88 @@ export function ProjectsShowcaseSection({
     [projects],
   );
 
+  const router = useRouter();
+  const { address, connectWallet, signAndSendXdr } = useStellarWallet();
   const [modalProject, setModalProject] = useState<ShowcaseProject | null>(
     null,
   );
   const [selectedAmount, setSelectedAmount] = useState(100000);
-  const [donated, setDonated] = useState(false);
+  const [funding, setFunding] = useState(false);
+  const [fundResult, setFundResult] = useState<{
+    kind: "ok" | "err";
+    text: string;
+    txHash?: string;
+  } | null>(null);
+
+  const handleRealDonate = async () => {
+    if (!modalProject) return;
+    setFundResult(null);
+
+    if (!modalProject.escrowContractId) {
+      setFundResult({
+        kind: "err",
+        text: "Esta causa aún no tiene un contrato de custodia activo. Despliégalo primero en Portal Fundación → Donaciones.",
+      });
+      return;
+    }
+
+    const activeAddress = address ?? (await connectWallet());
+    if (!activeAddress) return;
+
+    setFunding(true);
+    try {
+      const amountUsdc = copToUsdc(selectedAmount);
+      const res = await fetch("/api/trustless-work/fund", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contractId: modalProject.escrowContractId,
+          signer: activeAddress,
+          amount: amountUsdc,
+        }),
+      });
+      const json = (await res.json()) as {
+        unsignedTransaction?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.unsignedTransaction) {
+        throw new Error(
+          json.error || "No se pudo preparar la donación en Trustless Work.",
+        );
+      }
+
+      const tx = await signAndSendXdr(json.unsignedTransaction, {
+        action: "fund",
+        campaignId: modalProject.id,
+        projectCode: modalProject.id.toUpperCase(),
+        recipientOrgCode: modalProject.sealCode.replace(/^#/, ""),
+        recipientOrgName: modalProject.organization,
+        contractId: modalProject.escrowContractId,
+        title: modalProject.title,
+        amountUsdc,
+        amountCop: selectedAmount,
+        signerAddress: activeAddress,
+        authorizedByPassword: false,
+      });
+
+      setFundResult({
+        kind: "ok",
+        text: `¡Donación confirmada! ${formatCop(selectedAmount)} (${formatUsdc(amountUsdc)}) protegidos en custodia. Comprobante registrado en Transparencia.`,
+        txHash: tx.txHash,
+      });
+      router.refresh();
+    } catch (err) {
+      setFundResult({
+        kind: "err",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Error al procesar la donación con Trustless Work.",
+      });
+    } finally {
+      setFunding(false);
+    }
+  };
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -453,7 +543,7 @@ export function ProjectsShowcaseSection({
 
   const closeModal = useCallback(() => {
     setModalProject(null);
-    setDonated(false);
+    setFundResult(null);
     window.requestAnimationFrame(() => {
       lastTriggerRef.current?.focus();
     });
@@ -481,7 +571,7 @@ export function ProjectsShowcaseSection({
   ) {
     lastTriggerRef.current = trigger;
     setSelectedAmount(100000);
-    setDonated(false);
+    setFundResult(null);
     setModalProject(project);
   }
 
@@ -764,7 +854,7 @@ export function ProjectsShowcaseSection({
                         aria-pressed={selected}
                         onClick={() => {
                           setSelectedAmount(amount);
-                          setDonated(false);
+                          setFundResult(null);
                         }}
                         className={`min-h-11 rounded-md border py-gutter-sm font-mono text-mono-md transition-colors duration-150 ease-out tabular-nums cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
                           selected
@@ -843,23 +933,85 @@ export function ProjectsShowcaseSection({
                 </p>
               </div>
 
+              <WalletStatusBar compact />
+
+              {modalProject.escrowContractId ? (
+                <div className="rounded-md bg-light-surface-container-high border border-light-primary-container px-gutter-md py-2 flex items-center justify-between gap-2">
+                  <span className="font-label text-label-sm text-light-primary">
+                    Contrato Trustless Work activo:
+                  </span>
+                  <a
+                    href={stellarExpertContractUrl(
+                      modalProject.escrowContractId,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-label-sm text-light-primary underline"
+                  >
+                    <span>
+                      {shortenStellarKey(modalProject.escrowContractId, 6, 5)}
+                    </span>
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              ) : (
+                <p className="font-body text-label-sm text-light-on-surface-variant">
+                  Aún sin contrato de custodia activo.{" "}
+                  <Link
+                    href="/fundacion/donaciones"
+                    className="font-semibold text-light-primary underline"
+                  >
+                    Configurar custodia en Portal Fundación
+                  </Link>
+                </p>
+              )}
+
               <div className="flex flex-col gap-gutter-sm">
                 <button
                   type="button"
-                  onClick={() => setDonated(true)}
-                  className="w-full min-h-11 inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                  disabled={funding}
+                  onClick={() => void handleRealDonate()}
+                  className="w-full min-h-11 inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md font-label text-label-lg transition-colors duration-150 ease-out hover:bg-light-secondary disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                 >
-                  <LockOpen className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>Donar {formatCop(selectedAmount)} a esta causa</span>
+                  {funding ? (
+                    <Loader2
+                      className="w-5 h-5 animate-spin shrink-0"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <LockOpen className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {funding
+                      ? "Firmando con Varial Wallet..."
+                      : `Donar ${formatCop(selectedAmount)} en custodia`}
+                  </span>
                 </button>
-                {donated && (
-                  <p
-                    role="status"
-                    className="font-label text-label-sm text-light-secondary text-center"
+                {fundResult && (
+                  <div
+                    role={fundResult.kind === "err" ? "alert" : "status"}
+                    className={`rounded-md p-3 font-label text-label-sm text-center flex flex-col items-center gap-1 ${
+                      fundResult.kind === "ok"
+                        ? "bg-light-surface-container-high text-light-primary"
+                        : "bg-light-error-container text-light-on-error-container"
+                    }`}
                   >
-                    Aporte simulado registrado para «{modalProject.title}» (
-                    {formatUsdc(copToUsdc(selectedAmount))}).
-                  </p>
+                    <span>{fundResult.text}</span>
+                    {fundResult.txHash && (
+                      <a
+                        href={stellarExpertTxUrl(fundResult.txHash)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-mono underline"
+                      >
+                        <span>Ver transacción en Stellar Expert</span>
+                        <ExternalLink
+                          className="w-3.5 h-3.5"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

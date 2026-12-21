@@ -34,6 +34,7 @@ import { LearningTab } from "./LearningTab";
 import { CreateProposalTab } from "./CreateProposalTab";
 import { MyProjectsTab } from "./MyProjectsTab";
 import { ProfileTab } from "./ProfileTab";
+import { MicroNotificationBell } from "@/components/messages/MicroNotificationBell";
 
 const PROFILE_STORAGE_KEY = "renova_micro_profile_v1";
 const COURSES_STORAGE_KEY = "renova_micro_courses_v1";
@@ -276,6 +277,19 @@ export function MicroFoundationPortal() {
     persistProjects((prev) => [newProject, ...prev]);
   };
 
+  const handleUpdateProjectWallet = (
+    projectId: string,
+    walletAddress: string,
+  ) => {
+    persistProjects((prev) =>
+      prev.map((proj) =>
+        proj.id === projectId
+          ? { ...proj, receivingWalletAddress: walletAddress }
+          : proj,
+      ),
+    );
+  };
+
   const handleSubmitEvidence = (
     projectId: string,
     milestoneId: string,
@@ -359,6 +373,12 @@ export function MicroFoundationPortal() {
               />
               <span className="truncate">{profile.name}</span>
             </span>
+
+            <MicroNotificationBell
+              orgCode={MICRO_ORGANIZATION_PROFILE.sealCode}
+              orgName={profile.name}
+              onOpenReceipts={() => changeTab("proyectos")}
+            />
 
             <Link
               href="/"
@@ -466,6 +486,7 @@ export function MicroFoundationPortal() {
           <MyProjectsTab
             projects={projects}
             onSubmitEvidence={handleSubmitEvidence}
+            onUpdateProjectWallet={handleUpdateProjectWallet}
           />
         </div>
 
